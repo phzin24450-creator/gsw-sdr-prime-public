@@ -1,0 +1,64 @@
+name: Rota Lumen isolada 081ae7d
+on:
+  push:
+    branches: [work/v4.2-visual-copilot]
+    paths: ['.github/workflows/rota-lumen-081ae7d.yml']
+permissions:
+  contents: read
+jobs:
+  validar:
+    if: github.run_attempt == 1 && github.event.head_commit.message == 'test: validar somente Rota Lumen em 081ae7d'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    environment:
+      name: gemini-v42-tests
+      deployment: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 081ae7dc622b01071407cf1b8f733d0fa1734f72
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Avaliar conversa fictícia em memória
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_V42_TEST_API_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {createStore} from './src/core.js';
+          import {createReviewedDraft} from './src/advisor.js';
+          import {writeFileSync} from 'node:fs';
+          if (!process.env.GEMINI_API_KEY) throw Error('Credencial de teste indisponível');
+          const phone = '0000000000000';
+          const store = createStore();
+          store.setContext(phone,{company:'Rota Lumen Idiomas',sector:'Escola de idiomas'});
+          store.ingest({phone,id:'rota-lumen',manual:true,text:'Sou o responsável. Já temos um site e um link de inscrição para nosso intensivo de inglês para adultos. Vamos divulgar a próxima turma, mas não quero trocar o site nem a agência. Queria entender se uma landing page específica faria sentido.'});
+          const calls = [];
+          async function observe(url,options) {
+            if (calls.length >= 4 || new URL(url).origin !== 'https://generativelanguage.googleapis.com') throw Error('Limite do cenário');
+            const review = Boolean(JSON.parse(options.body).generationConfig.responseSchema.properties.questionCount);
+            const call = {stage:review?'review':'generation'};
+            calls.push(call);
+            const start = performance.now();
+            try {
+              const res = await fetch(url,{...options,redirect:'error'});
+              call.http = res.status;
+              if(res.ok) {
+                const data = await res.clone().json();
+                call.output = data.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text??'').join('')??'';
+              }
+              return res;
+            } finally { call.ms = Math.round(performance.now()-start); }
+          }
+          const result = await createReviewedDraft(store,phone,{manual:true,opening:false,tone:'consultivo',geminiApiKey:process.env.GEMINI_API_KEY},observe);
+          const report={commit:'081ae7dc622b01071407cf1b8f733d0fa1734f72',calls,result};
+          writeFileSync('rota-lumen.json',JSON.stringify(report,null,2));
+          console.log('LUMEN_RESULT '+JSON.stringify(report));
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rota-lumen-081ae7d
+          path: rota-lumen.json
+          retention-days: 14
