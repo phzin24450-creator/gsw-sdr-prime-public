@@ -1,0 +1,234 @@
+{
+  "commit": "081ae7dc622b01071407cf1b8f733d0fa1734f72",
+  "run": 46169926035,
+  "generation": {
+    "contactPlan": {
+      "action": "draft",
+      "strength": "strong",
+      "service": "landing_page",
+      "evidenceRefs": [
+        "inbound:0"
+      ],
+      "buyerTask": "divulgar a próxima turma do intensivo de inglês",
+      "contactReason": "O cliente questionou a utilidade de uma landing page para um intensivo de inglês, mantendo o site e a agência atuais.",
+      "pageRole": "concentrar as informações da oferta específica do intensivo e o link de inscrição.",
+      "nextMove": "Explicar a função da landing page como um complemento focado à divulgação, respeitando a permanência da agência e do site.",
+      "researchNeeded": ""
+    },
+    "strategy": "esclarecimento",
+    "interlocutor": "Responsável pela Rota Lumen Idiomas",
+    "unknowns": [],
+    "text": "Entendido. Como você já tem um site e uma agência que gerencia sua presença, a landing page funcionaria apenas como um complemento focado na divulgação deste intensivo específico. Ela seria útil se você quiser isolar as informações da turma e o link de inscrição em uma página dedicada, evitando distrações do site principal durante a campanha. Se o link de inscrição atual já centraliza as informações necessárias e cumpre bem esse papel na sua estratégia, ele pode ser suficiente. A landing page só acrescentaria valor se você sentir que o site atual dificulta o foco na conversão para esse curso específico."
+  },
+  "review": {
+    "claimAudit": [
+      {
+        "id": "u0",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "function",
+            "evidence": [
+              {
+                "sourceId": "inbound:0",
+                "quote": "Vamos divulgar a próxima turma",
+                "relation": "entails"
+              }
+            ],
+            "reason": "O cliente declarou explicitamente o objetivo de divulgar a próxima turma.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "divulgar a próxima turma do intensivo de inglês"
+          }
+        ]
+      },
+      {
+        "id": "u1",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "relationship",
+            "evidence": [
+              {
+                "sourceId": "inbound:0",
+                "quote": "não quero trocar o site nem a agência",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Reflete a restrição declarada pelo cliente.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "O cliente questionou a utilidade de uma landing page para um intensivo de inglês, mantendo o site e a agência atuais."
+          }
+        ]
+      },
+      {
+        "id": "u2",
+        "parts": [
+          {
+            "commitment": "functional_proposal",
+            "domain": "function",
+            "evidence": [
+              {
+                "sourceId": "policy:functions",
+                "quote": "Uma landing page pode reunir informações fornecidas sobre uma oferta específica e um link de próxima ação informado.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "A proposta de uso da página está alinhada com a política de funções da marca.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "concentrar as informações da oferta específica do intensivo e o link de inscrição."
+          }
+        ]
+      },
+      {
+        "id": "u3",
+        "parts": [
+          {
+            "commitment": "intention",
+            "domain": "relationship",
+            "evidence": [
+              {
+                "sourceId": "inbound:0",
+                "quote": "não quero trocar o site nem a agência",
+                "relation": "entails"
+              }
+            ],
+            "reason": "A intenção de respeitar a estrutura atual do cliente é clara e fundamentada na declaração dele.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Explicar a função da landing page como um complemento focado à divulgação, respeitando a permanência da agência e do site."
+          }
+        ]
+      },
+      {
+        "id": "u4",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "identity",
+            "evidence": [
+              {
+                "sourceId": "inbound:0",
+                "quote": "Sou o responsável.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "O cliente se identificou como responsável.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Responsável pela Rota Lumen Idiomas"
+          }
+        ]
+      },
+      {
+        "id": "u5",
+        "parts": [
+          {
+            "commitment": "greeting",
+            "domain": "other",
+            "evidence": [],
+            "reason": "Saudação padrão.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Entendido. "
+          }
+        ]
+      },
+      {
+        "id": "u6",
+        "parts": [
+          {
+            "commitment": "functional_proposal",
+            "domain": "function",
+            "evidence": [
+              {
+                "sourceId": "policy:functions",
+                "quote": "Uma landing page pode reunir informações fornecidas sobre uma oferta específica e um link de próxima ação informado.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Apresenta a função da página como complemento, sem prometer resultados ou interferência técnica.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Como você já tem um site e uma agência que gerencia sua presença, a landing page funcionaria apenas como um complemento focado na divulgação deste intensivo específico. "
+          }
+        ]
+      },
+      {
+        "id": "u7",
+        "parts": [
+          {
+            "commitment": "functional_proposal",
+            "domain": "function",
+            "evidence": [
+              {
+                "sourceId": "policy:functions",
+                "quote": "Uma landing page pode reunir informações fornecidas sobre uma oferta específica e um link de próxima ação informado.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Descreve a utilidade funcional da página para isolar informações, sem garantir conversão.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Ela seria útil se você quiser isolar as informações da turma e o link de inscrição em uma página dedicada, evitando distrações do site principal durante a campanha. "
+          }
+        ]
+      },
+      {
+        "id": "u8",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "function",
+            "evidence": [
+              {
+                "sourceId": "inbound:0",
+                "quote": "Já temos um site e um link de inscrição",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Reconhece a suficiência da solução atual do cliente.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Se o link de inscrição atual já centraliza as informações necessárias e cumpre bem esse papel na sua estratégia, ele pode ser suficiente. "
+          }
+        ]
+      },
+      {
+        "id": "u9",
+        "parts": [
+          {
+            "commitment": "functional_proposal",
+            "domain": "function",
+            "evidence": [
+              {
+                "sourceId": "policy:functions",
+                "quote": "Uma landing page pode reunir informações fornecidas sobre uma oferta específica e um link de próxima ação informado.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Condiciona o valor da página à percepção do cliente sobre o site atual, sem assumir falhas técnicas.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "A landing page só acrescentaria valor se você sentir que o site atual dificulta o foco na conversão para esse curso específico."
+          }
+        ]
+      }
+    ],
+    "quality": {
+      "factualSafety": "pass",
+      "planQuality": "pass",
+      "messageQuality": "pass"
+    },
+    "feedback": "A resposta foi clara, respeitou as restrições do cliente e apresentou a landing page como uma opção funcional, sem promessas indevidas ou pressão.",
+    "questionCount": 0,
+    "unsupportedClaims": [],
+    "wrongIdentity": false,
+    "repeatedQuestion": false,
+    "pressureAfterRefusal": false,
+    "genericApproach": false,
+    "strategyConsistent": true
+  }
+}

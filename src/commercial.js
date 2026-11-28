@@ -7,7 +7,7 @@ import { commercialSignals } from './intelligence.js';
 export const CONTEXT_FIELDS = ['company', 'sector', 'challenge', 'goal', 'offer', 'observation', 'sourceUrl', 'verifiedOn', 'interlocutor'];
 export const TONES = ['consultivo', 'objetivo', 'estrategico', 'acolhedor'];
 
-const PLAYBOOK = PRIME_POLICY;
+const PLAYBOOK = PRIME_POLICY + ` Antes de apresentar, identifique o que o cliente quer alcançar ou preservar e o que já informou. Escolha a função do site ou landing page que ajuda nessa decisão. Em contato frio, identifique Pedro e PRIME com naturalidade, contextualize a atuação e use o motivo específico verificado. Na continuidade, responda ao pedido antes de investigar. Registre em unknowns a informação ausente que mudaria a recomendação. Se o histórico já resolve a questão, avance. Pedido de proposta com escopo suficiente pede encaminhamento concreto; preço depende das condições autorizadas. Separe responsabilidades de terceiros das capacidades da página.`;
 
 
 export function minimize(text, limit = 1000) {

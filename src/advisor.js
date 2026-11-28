@@ -114,7 +114,7 @@ async function semanticReview({assessment,prompt,apiKey,model,fetcher,trace,time
  let verdict;try{const candidate=data.candidates?.[0];if(data.promptFeedback?.blockReason||candidate?.finishReason!=='STOP')throw Error();verdict=JSON.parse(candidate.content.parts.filter(p=>!p.thought).map(p=>p.text||'').join(''));}catch{throw new GenerationError('invalid_response')}
  if((!Number.isInteger(verdict.questionCount)||verdict.questionCount<0)||!Array.isArray(verdict.unsupportedClaims)||['wrongIdentity','repeatedQuestion','pressureAfterRefusal','genericApproach','strategyConsistent'].some(k=>typeof verdict[k]!=='boolean'))throw new GenerationError('invalid_response');
  const audited=auditClaims(units,decodeClaimAudit(verdict.claimAudit),input.evidenceRegister);
- const issues=[...audited.issues,...taskIssues(turnTask(input),assessment.text)];
+ const issues=[...audited.issues,...taskIssues(turnTask(input),assessment.text,assessment.unknowns)];
  if(!verdict.quality||['factualSafety','planQuality','messageQuality'].some(k=>!['pass','revise'].includes(verdict.quality[k])))issues.push('incomplete_quality_review');
  else for(const k of ['factualSafety','planQuality','messageQuality'])if(verdict.quality[k]==='revise')issues.push(k);
  // Validate old diagnostic fields if supplied; never use them instead of the ledger.
@@ -190,7 +190,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
     const refs=commercialDecision?.opportunity?.evidenceRefs;
     const groundingIssue=refs&&(!Array.isArray(refs)||refs.some(id=>!register.some(item=>item.id===id)))?'invalid_evidence_reference':null;
     const localFindings=assessment?premiseFindings(claimUnits({...assessment,text}),register):[];
-    const localIssue=groundingIssue||localFindings[0]?.code||taskIssues(turnTask(input),text)[0]||reviewCopy(text,conversation,decision,config.now);
+    const localIssue=groundingIssue||localFindings[0]?.code||taskIssues(turnTask(input),text,assessment?.unknowns)[0]||reviewCopy(text,conversation,decision,config.now);
     stage='semantic_review';
     const semantic=assessment&&!localIssue?await semanticReview({assessment:{...assessment,text},prompt,apiKey,model,fetcher,trace,timeoutMs:config.timeoutMs}):null;
     const apiRequests=trace.calls.length;

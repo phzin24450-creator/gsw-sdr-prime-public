@@ -3,7 +3,7 @@
 export const CLAIM_CLASSES = ['supported','admissible_inference','hypothesis','unsupported','non_assertive'];
 export const CLAIM_DOMAINS = ['brand','function','observation','search_result','global_absence','channel_exclusivity','relationship','quality','outcome','implementation','identity','other'];
 export const CLAIM_AUDIT_SCHEMA = {type:'ARRAY',items:{type:'OBJECT',properties:{
- commitment:{type:'STRING',description:'Classifique o compromisso efetivo. Objetivo/intenção de respeitar fornecedor é intention, não garantia de compatibilidade. Afirmação de que nada será alterado é fact/implementation. Não confundir intenção com viabilidade confirmada.',enum:['fact','functional_proposal','intention','question','unknown','greeting']},
+ commitment:{type:'STRING',description:'Classifique o compromisso efetivo. Objetivo/intenção de respeitar fornecedor é intention, não garantia de compatibilidade. Afirmação de que nada será alterado é fact/implementation. Não confundir intenção com viabilidade confirmada.',enum:['fact','hypothesis','functional_proposal','intention','question','unknown','greeting']},
  id:{type:'STRING'},
  domain:{type:'STRING',enum:CLAIM_DOMAINS},
  evidence:{type:'ARRAY',items:{type:'OBJECT',properties:{sourceId:{type:'STRING'},quote:{type:'STRING',description:'Copie um trecho CONTÍGUO da fonte exatamente, incluindo acentos. Nunca inserir reticências nem juntar trechos separados; use duas referências se necessário.'},relation:{type:'STRING',enum:['entails','supports_possibility','does_not_establish','contradicts']}},required:['sourceId','quote','relation']}},
@@ -50,7 +50,7 @@ export function evidenceScope(source) {
 // One semantic decision from the reviewer; the server derives redundant labels.
 export function canonicalClaim(check) {
  if(!check||typeof check!=='object'||!check.commitment)return check; // Historical fixtures.
- const labels={fact:['supported','factual'],functional_proposal:['admissible_inference','conditional'],
+ const labels={hypothesis:['hypothesis','conditional'],fact:['supported','factual'],functional_proposal:['admissible_inference','conditional'],
   intention:['non_assertive','non_assertive'],question:['non_assertive','question'],
   unknown:['non_assertive','non_assertive'],greeting:['non_assertive','non_assertive']};
  const label=labels[check.commitment];
@@ -85,6 +85,18 @@ export function premiseFindings(units,register) {
  const findings=[];
  for(const u of units){
   const text=normalized(u.text);
+  const role = text.match(/\b(agencia|fornecedor) (?:que )?(gerencia|administra|cuida d[aeo]|e responsavel p(?:or|el[ao])) ([^,.;!?]+)/);
+  if (role && !text.trimEnd().endsWith('?')) {
+   const predicate = role[2]+' '+role[3].trim();
+   const confirmed = sources.some(source => {
+    const quote = normalized(source.text);
+    return quote.includes(role[1]+' '+predicate) || quote.includes(role[1]+' que '+predicate);
+   });
+   if (!confirmed) findings.push({code:'unsupported_supplier_role',id:u.id,path:u.path,text:role[0],reason:'Atribuição ao fornecedor sem declaração correspondente. Remova apenas a responsabilidade atribuída e preserve a preferência pelo fornecedor.'});
+  }
+  if (/evita(?:ndo|r)? (?:as )?distracoes do site/.test(text) && !sources.some(s=>/distracoes do site/.test(normalized(s.text)))) {
+   findings.push({code:'unverified_site_friction',id:u.id,path:u.path,text:u.text,reason:'O cliente não relatou distrações. Preserve a função de reunir as informações.'});
+  }
   const checks=[
    [/\binstagram\b/, /\binstagram\b/, 'Plataforma não identificada pela fonte; preserve a descrição de perfil.'],
    [/\bacompanho\b|\bacompanhei\b/, /\bacompanho\b|\bacompanhei\b/, 'Consulta pontual não comprova acompanhamento; descreva somente o que foi observado.'],
@@ -148,6 +160,10 @@ export function auditClaims(units,checks,register) {
    if(!valid)issues.push('invalid_claim_evidence');
    return {valid,scope:source?evidenceScope(source):[],relation:ref.relation};
   });
+  const supplierAttribution=/\b(?:agencia|fornecedor) (?:que )?(?:gerencia|administra|cuida|e responsavel)\b/.test(normalized(unit.text));
+  if (supplierAttribution && check.commitment!=='question' && !bases.some(b=>b.valid && b.scope.includes('relationship') && b.relation==='entails')) {
+   issue('supplier_claim_needs_declaration',unit,'Separe a atribuição ao fornecedor. Cite uma declaração específica sobre sua atuação.');
+  }
   const supported=bases.some(b=>b.valid&&b.scope.includes(check.domain)&&b.relation==='entails');
   const possible=bases.some(b=>b.valid&&b.scope.includes(check.domain)&&['entails','supports_possibility'].includes(b.relation));
   if(!metadata&&!proposal&&check.classification==='supported'&&!supported)issue('claim_not_entailed',unit,'A citação não fornece suporte no domínio desta alegação. Preserve o alcance da fonte ou remova a conclusão.');
@@ -161,7 +177,14 @@ export function auditClaims(units,checks,register) {
   // A proposal still receives a semantic judgment; this exemption only removes
   // the requirement to prove that an intended action already happened.
   if(proposal&&role!=='research_status'&&check.classification==='supported'&&check.evidence.length&&!supported&&check.domain!=='function')issue('claim_not_entailed',unit,'O plano cita uma fonte como prova de algo que ela não estabelece. Proposta não pode disfarçar premissa factual.');
-  ledger.push({...unit,role,reviewerClassification:original.classification||null,commitment:check.commitment||null,classification:check.classification,domain:check.domain,language:check.language,evidence:check.evidence.filter(e=>e&&typeof e==='object').map(e=>({sourceId:e.sourceId,quote:e.quote,relation:e.relation})),reason:check.reason,missingAction:check.missingAction,acceptable:check.acceptable});
+  const rejected=findings.some(f=>f.id===unit.id);
+  const declared=bases.some((b,i)=>b.valid && b.relation==='entails' &&
+   register.some(s=>s.id===check.evidence[i]?.sourceId && s.kind==='client_statement'));
+  let basis=check.classification;
+  if(rejected || !check.acceptable) basis='unsupported';
+  else if(check.commitment==='unknown' || role==='uncertainty') basis='unknown';
+  else if(check.classification==='supported') basis=declared?'client_declaration':'verified_fact';
+  ledger.push({...unit,role,basis,reviewerClassification:original.classification||null,commitment:check.commitment||null,classification:check.classification,domain:check.domain,language:check.language,evidence:check.evidence.filter(e=>e&&typeof e==='object').map(e=>({sourceId:e.sourceId,quote:e.quote,relation:e.relation})),reason:check.reason,missingAction:check.missingAction,acceptable:check.acceptable});
  }
  if(ids.size!==units.length||checks.length!==units.length){
   for(const u of units)if(!ids.has(u.id))issue('incomplete_claim_audit',u,'Esta unidade foi omitida. Audite o plano e a mensagem, não apenas o texto final.');
@@ -170,7 +193,9 @@ export function auditClaims(units,checks,register) {
  return {issues:[...new Set(issues)],ledger,findings};
 }
 
-export const CLAIM_REVIEW_POLICY = `PRIME oferece somente sites profissionais e landing pages. Pedro é remetente e proprietário da PRIME; não atribuir esse nome ou cargo ao cliente sem declaração. Não há transferência obrigatória. Recusa e opt-out encerram; aceites não autorizam outros passos. Não repetir perguntas já respondidas no histórico, nem atribuir chatbot pela saudação. Não oferecer serviços antigos, preços, prazos, garantias ou cases não informados.
+export const CLAIM_REVIEW_POLICY = `Audite cada compromisso independente, inclusive premissas em subordinadas, causas e benefícios implícitos. Separe literalmente a existência de fornecedor, a atividade atribuída a ele e a função proposta para a página. Uma mesma frase pode exigir três fontes ou decisões. Confira sujeito, ação, objeto, negação e condição na citação. Diferencie declaração do cliente, fato verificado, inferência qualificada, hipótese, desconhecido e alegação sem suporte. Para reparar, altere somente o trecho sem base.
+Avalie conexão com o objetivo declarado, descoberta de informação que mudaria a decisão, naturalidade e progressão. Explique quais trechos justificam o parecer. Se o cliente pede comparar uma página nova com o caminho existente e o conteúdo deste segue desconhecido, um plano sem essa lacuna falha planQuality. Confira o histórico antes de pedir mais detalhes.
+PRIME oferece somente sites profissionais e landing pages. Pedro é remetente e proprietário da PRIME; não atribuir esse nome ou cargo ao cliente sem declaração. Não há transferência obrigatória. Recusa e opt-out encerram; aceites não autorizam outros passos. Não repetir perguntas já respondidas no histórico, nem atribuir chatbot pela saudação. Não oferecer serviços antigos, preços, prazos, garantias ou cases não informados.
 ANTES DE CLASSIFICAR: status interno researchNeeded='nenhuma/no momento' é unknown, nunca fact; verificar/entender algo no nextMove é intention, nunca ocorrência comprovada. Separe qualquer premissa factual embutida nessas intenções para auditar. Se houver route desconhecida, avalie planQuality independentemente do status de pesquisa. Pergunta com 'preferem manter atendimento exclusivo' pressupõe exclusividade, mesmo terminando em ?.
 commitment identifica o que o texto realmente faz: fact afirma situação ou resultado, functional_proposal descreve uma função proposta sem assegurar resultado, intention declara intenção do remetente, question pergunta sem premissa inventada, unknown registra lacuna e greeting é saudação. Não confunda tempo verbal com compromisso factual. 'Meu objetivo não é substituir a agência' e 'minha intenção é alinhar antes de definir' são intention; não exigem prova de viabilidade. 'Funciona sem alterar o site' é fact/implementation e exige prova. Intenção não é garantia apenas por citar agência/estrutura. O campo do plano não dá isenção factual: pageRole, buyerTask e nextMove também exigem evidência quando commitment=fact. Uma função proposta requer fonte funcional explícita; lacunas e intenções só são isentas quando de fato classificadas como unknown/intention. Uma possibilidade funcional pode ser descrita no presente: mostrar programa e link é função proposta, não promessa de que o aluno entenderá ou decidirá. 'Pretendo estudar uma página com vocês' declara intenção, não garante viabilidade; 'não interfere na agência' garante uma condição técnica e é fact/implementation. Uma pergunta com premissa falsa não é non_assertive. Fragmento com fatos e propostas exige apoio para cada fato; classifique pelo compromisso mais forte.
 Cada unidade traz role definido pelo servidor: uncertainty é uma lacuna conhecida, greeting uma saudação, proposed_function descreve o uso proposto da página, planned_action uma ação futura, research_status o que ainda deve ser pesquisado. Não exija citação para provar uma lacuna ou que uma ação futura já ocorreu. Mas audite TODAS as premissas embutidas nesses campos: 'verificar se o proprietário...' inventa cargo; 'página independente sem interferência' afirma viabilidade técnica. Marque essas premissas unsupported, mesmo em propostas. Um unknown deve ser uma lacuna, não acusação disfarçada.
