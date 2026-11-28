@@ -58,3 +58,16 @@ test('Fluxo normal rejeita candidato real, repara uma vez e mantém o rascunho r
  assert.equal(result.draft.text,corrected);
  assert.equal(result.draft.status,'PENDING_REVIEW');
 });
+
+test('Pedido explícito de proposta avança mesmo se o turno menciona manter a agência',()=>{
+ const task=turnTask({turnPurpose:'reply',latestMessage:'Vamos manter a agência. Pode me enviar uma proposta para a página da turma?'});
+ assert.equal(task.id,'proposal');
+ for(const text of ['Não quero receber uma proposta.','Vou passar para o responsável.']){
+  assert.notEqual(turnTask({turnPurpose:'reply',latestMessage:text}).id,'proposal');
+ }
+});
+test('Explicação em outro nicho não introduz um programa ou link como confirmado',()=>{
+ const task=turnTask({turnPurpose:'reply',latestMessage:'Tenho uma marcenaria. Como funciona um site para mostrar meus móveis?'});
+ assert.equal(task.id,'explain');
+ assert.doesNotMatch(task.instruction,/programa que o cliente já tem|link informado/);
+});
