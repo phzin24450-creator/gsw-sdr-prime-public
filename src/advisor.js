@@ -89,7 +89,7 @@ export function commercialRecommendation(error,model=GEMINI_MODEL) {
 }
 export const generationPrompt = commercialPrompt;
 const COMMERCIAL_SCHEMA={type:'OBJECT',properties:{
- contactPlan:{type:'OBJECT',properties:{action:{type:'STRING',enum:['draft','research','do_not_approach']},strength:{type:'STRING',enum:['strong','plausible','insufficient']},service:{type:'STRING',enum:['site','landing_page','none']},evidenceRefs:{type:'ARRAY',items:{type:'STRING'}},buyerTask:{type:'STRING'},contactReason:{type:'STRING'},pageRole:{type:'STRING'},nextMove:{type:'STRING'},researchNeeded:{type:'STRING'}},required:['action','strength','service','evidenceRefs','buyerTask','contactReason','pageRole','nextMove','researchNeeded']},
+ contactPlan:{type:'OBJECT',properties:{action:{type:'STRING',enum:['draft','research','do_not_approach']},strength:{type:'STRING',enum:['strong','plausible','insufficient']},service:{type:'STRING',enum:['site','landing_page','none']},evidenceRefs:{type:'ARRAY',items:{type:'STRING'}},recommendation:{type:'STRING',enum:['INVESTIGAR','AVANÇAR','NÃO PROPOR']},changeCondition:{type:'STRING',description:'Nota privada concisa: qual informação ou mudança concreta alteraria a decisão. Não invente lacuna.'},buyerTask:{type:'STRING'},contactReason:{type:'STRING'},pageRole:{type:'STRING'},nextMove:{type:'STRING'},researchNeeded:{type:'STRING'}},required:['action','strength','service','evidenceRefs','recommendation','changeCondition','buyerTask','contactReason','pageRole','nextMove','researchNeeded']},
  strategy:{type:'STRING',enum:['interesse','motivo','esclarecimento','descoberta','valor','objecao','qualificacao','autorizacao','retomada','encerramento']},
  interlocutor:{type:'STRING',description:'Nome/cargo somente quando declarado; senão Desconhecido.'},
  unknowns:{type:'ARRAY',items:{type:'STRING'}},
@@ -185,12 +185,18 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
     const text=polishCopy(assessment?assessment.text:raw);
     const commercialDecision=assessment?{strategy:assessment.strategy,contactPlan:assessment.contactPlan||null,knowledge:assessment.knowledge||null,opportunity:assessment.opportunity||null,focus:assessment.focus?{topic:String(assessment.focus.topic||'').slice(0,180),basis:['confirmed','hypothesis','unknown'].includes(assessment.focus.basis)?assessment.focus.basis:'unknown',relevance:String(assessment.focus.relevance||'').slice(0,300)}:null,interlocutor:String(assessment.interlocutor||'Desconhecido').slice(0,200),evidence:String(assessment.evidence||'').slice(0,300),unknowns:Array.isArray(assessment.unknowns)?assessment.unknowns.slice(0,8).map(x=>String(x).slice(0,150)):[],nextStep:String(assessment.nextStep||'').slice(0,200)}:null;
     if(candidate?.finishReason!=='STOP'||!text||text.length>1000)throw new GenerationError('invalid_response');
+    if(commercialDecision?.contactPlan){
+      const refs=commercialDecision.contactPlan.evidenceRefs;
+      commercialDecision.sourceFacts=input.evidenceRegister.filter(e=>refs.includes(e.id) && ['client_statement','provided_verified_observation'].includes(e.kind)).map(e=>e.text);
+    }
     if(config.onGeneratedCandidate)config.onGeneratedCandidate({text:minimize(text),decision:commercialDecision});
     const register=JSON.parse(prompt.input).evidenceRegister;
     const refs=commercialDecision?.opportunity?.evidenceRefs;
     const groundingIssue=refs&&(!Array.isArray(refs)||refs.some(id=>!register.some(item=>item.id===id)))?'invalid_evidence_reference':null;
+    const expected=turnTask(input).recommendation;
+    const planMismatch=expected && assessment?.contactPlan?.recommendation && assessment.contactPlan.recommendation!==expected;
     const localFindings=assessment?premiseFindings(claimUnits({...assessment,text}),register):[];
-    const localIssue=groundingIssue||localFindings[0]?.code||taskIssues(turnTask(input),text,assessment?.unknowns)[0]||reviewCopy(text,conversation,decision,config.now);
+    const localIssue=groundingIssue||(planMismatch?'incorrect_commercial_recommendation':null)||localFindings[0]?.code||taskIssues(turnTask(input),text,assessment?.unknowns)[0]||reviewCopy(text,conversation,decision,config.now);
     stage='semantic_review';
     const semantic=assessment&&!localIssue?await semanticReview({assessment:{...assessment,text},prompt,apiKey,model,fetcher,trace,timeoutMs:config.timeoutMs}):null;
     const apiRequests=trace.calls.length;

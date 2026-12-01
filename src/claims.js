@@ -28,7 +28,7 @@ export function claimUnits(assessment) {
    for(const text of parts)units.push({id:`u${units.length}`,path,text});
   } else if(Array.isArray(value))value.forEach((v,i)=>add(`${path}.${i}`,v));
   else if(value&&typeof value==='object')for(const [k,v]of Object.entries(value)){
-   if(!['evidenceRefs','action','strength','service','basis','status'].includes(k))add(`${path}.${k}`,v);
+   if(!['evidenceRefs','recommendation','action','strength','service','basis','status'].includes(k))add(`${path}.${k}`,v);
   }
  };
  for(const k of ['contactPlan','knowledge','opportunity','focus','interlocutor','evidence','unknowns','nextStep','text'])add(k,assessment[k]);
@@ -94,6 +94,9 @@ export function premiseFindings(units,register) {
    });
    if (!confirmed) findings.push({code:'unsupported_supplier_role',id:u.id,path:u.path,text:role[0],reason:'Atribuição ao fornecedor sem declaração correspondente. Remova apenas a responsabilidade atribuída e preserve a preferência pelo fornecedor.'});
   }
+  const delegation=text.match(/(?:pessoal|equipe|terceiros) que (?:cuida|cuidam|gerencia|administra) (?:do |da |de )?(?:marketing|divulgacao|presenca digital)|terceiriza(?:m)? (?:a |sua |a sua )?(?:presenca digital|divulgacao|marketing)/);
+  if(delegation && !sources.some(s=>normalized(s.text).includes(delegation[0])) && !/^(?:voces terceirizam|quem cuida).*[?]$/.test(text.trim()))
+   findings.push({code:'unsupported_supplier_role',id:u.id,path:u.path,text:delegation[0],reason:'Não há atribuição correspondente na fonte. Preserve apenas a preferência declarada.'});
   if (/evita(?:ndo|r)? (?:as )?distracoes do site/.test(text) && !sources.some(s=>/distracoes do site/.test(normalized(s.text)))) {
    findings.push({code:'unverified_site_friction',id:u.id,path:u.path,text:u.text,reason:'O cliente não relatou distrações. Preserve a função de reunir as informações.'});
   }
@@ -193,7 +196,8 @@ export function auditClaims(units,checks,register) {
  return {issues:[...new Set(issues)],ledger,findings};
 }
 
-export const CLAIM_REVIEW_POLICY = `Audite cada compromisso independente, inclusive premissas em subordinadas, causas e benefícios implícitos. Separe literalmente a existência de fornecedor, a atividade atribuída a ele e a função proposta para a página. Uma mesma frase pode exigir três fontes ou decisões. Confira sujeito, ação, objeto, negação e condição na citação. Diferencie declaração do cliente, fato verificado, inferência qualificada, hipótese, desconhecido e alegação sem suporte. Para reparar, altere somente o trecho sem base.
+export const CLAIM_REVIEW_POLICY = `Verifique também construções equivalentes sem a palavra agência: atribuir gestão do marketing a uma equipe ou dizer que o cliente terceiriza sua presença exige prova específica de ator, ação e objeto. Posse de fornecedor não implica delegação. Ao ler em voz alta, identifique o trecho artificial e peça a menor alteração eficaz. Confira a recomendação da nota privada contra o último turno e verifique se changeCondition faria diferença; fatos corretos ainda podem compor um plano prematuro.
+Audite cada compromisso independente, inclusive premissas em subordinadas, causas e benefícios implícitos. Separe literalmente a existência de fornecedor, a atividade atribuída a ele e a função proposta para a página. Uma mesma frase pode exigir três fontes ou decisões. Confira sujeito, ação, objeto, negação e condição na citação. Diferencie declaração do cliente, fato verificado, inferência qualificada, hipótese, desconhecido e alegação sem suporte. Para reparar, altere somente o trecho sem base.
 Avalie conexão com o objetivo declarado, descoberta de informação que mudaria a decisão, naturalidade e progressão. Explique quais trechos justificam o parecer. Se o cliente pede comparar uma página nova com o caminho existente e o conteúdo deste segue desconhecido, um plano sem essa lacuna falha planQuality. Confira o histórico antes de pedir mais detalhes.
 PRIME oferece somente sites profissionais e landing pages. Pedro é remetente e proprietário da PRIME; não atribuir esse nome ou cargo ao cliente sem declaração. Não há transferência obrigatória. Recusa e opt-out encerram; aceites não autorizam outros passos. Não repetir perguntas já respondidas no histórico, nem atribuir chatbot pela saudação. Não oferecer serviços antigos, preços, prazos, garantias ou cases não informados.
 ANTES DE CLASSIFICAR: status interno researchNeeded='nenhuma/no momento' é unknown, nunca fact; verificar/entender algo no nextMove é intention, nunca ocorrência comprovada. Separe qualquer premissa factual embutida nessas intenções para auditar. Se houver route desconhecida, avalie planQuality independentemente do status de pesquisa. Pergunta com 'preferem manter atendimento exclusivo' pressupõe exclusividade, mesmo terminando em ?.

@@ -116,7 +116,17 @@ async function run(fn){if(state.busy)return;state.busy=true;refresh();try{await 
 function selectTab(name){document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+name));document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));window.scrollTo({top:0,behavior:'smooth'})}
 function history(){const box=$('history-list');box.replaceChildren();const entries=[...(state.c?.messages||[]).map(m=>({time:m.timestamp,label:'Mensagem recebida',text:m.text})),...(state.c?.drafts||[]).map(d=>({time:d.createdAt,label:(providers[d.provider]||d.provider)+' · '+({PENDING_REVIEW:'Para revisão',SUPERSEDED:'Versão anterior',APPROVED:'Revisada',REJECTED:'Rejeitada'}[d.status]||d.status),text:d.text+(d.generationMeta?.message?'\n\nAviso: '+d.generationMeta.message:'')}))].sort((a,b)=>new Date(b.time)-new Date(a.time));$('history-count').textContent=(state.c?.drafts?.length||0)+' VERSÕES';for(const item of entries){const card=document.createElement('div'),meta=document.createElement('small'),text=document.createElement('p');card.className='historyitem';meta.textContent=new Date(item.time).toLocaleString('pt-BR')+' · '+item.label;text.textContent=item.text;card.append(meta,text);box.append(card)}if(!entries.length)box.textContent='Ainda não há mensagens nesta conversa.'}
 function contextWarning(){const text=$('lead').value.toLowerCase(),sector=$('sector').value.toLowerCase();$('context-warning').textContent=/advoca|jurídic|juridic/.test(text)&&/pet|veterin|restaurante/.test(sector)?'Possível inconsistência: a mensagem menciona o setor jurídico. Confira o setor registrado antes de gerar.':''}
-function displayDraft(d){const assessment=d?.generationMeta?.commercialDecision;$('commercial-direction').textContent=assessment?'Próximo passo sugerido: '+assessment.nextStep+'. A confirmar: '+assessment.unknowns.join(', '):'';if(state.draft?.id!==d?.id)$('quality-feedback').value='';state.draft=d||null;$('answer').value=d?.text||'';$('provider').textContent=d?(providers[d.provider]||d.provider):'SUGESTÃO PARA REVISÃO MANUAL';$('response-badge').textContent=d?'PARA REVISÃO':'AGUARDANDO';refresh()}
+function showCommercialDirection(assessment){
+ const plan=assessment?.contactPlan;
+ const lines=plan ? [
+  ['Decisão',plan.recommendation],['Objetivo',plan.buyerTask],
+  ['Base',assessment.sourceFacts?.join(' · ') || plan.contactReason],
+  ['A confirmar',assessment.unknowns?.join(', ')],['O que mudaria a decisão',plan.changeCondition],
+  ['Próximo passo',plan.nextMove]
+ ] : [['Próximo passo',assessment?.nextStep],['A confirmar',assessment?.unknowns?.join(', ')]];
+ $('commercial-direction').textContent=lines.filter(([,value])=>value).map(([label,value])=>label+': '+value).join(' · ');
+}
+function displayDraft(d){showCommercialDirection(d?.generationMeta?.commercialDecision);if(state.draft?.id!==d?.id)$('quality-feedback').value='';state.draft=d||null;$('answer').value=d?.text||'';$('provider').textContent=d?(providers[d.provider]||d.provider):'SUGESTÃO PARA REVISÃO MANUAL';$('response-badge').textContent=d?'PARA REVISÃO':'AGUARDANDO';refresh()}
 async function list(){
  const params=new URLSearchParams({q:$('conversation-search').value,archived:$('show-archived').checked?'1':'0'});
  const data=await api('/api/conversations?'+params);
@@ -149,7 +159,7 @@ async function generate(regenerate, opening=false){
    const active=state.c.drafts.find(d=>d.status==='PENDING_REVIEW'&&d.conversationVersion===state.c.version);
    displayDraft(active);
    if(!r.created){
-    if(!r.draft||!active)throw Error(r.reason);
+    if(!r.draft||!active){showCommercialDirection(r.generationMeta?.commercialDecision);throw Error(r.reason);}
     feedback(r.reason);
     return;
    }
