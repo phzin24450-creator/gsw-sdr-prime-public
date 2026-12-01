@@ -196,7 +196,16 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
     const expected=turnTask(input).recommendation;
     const planMismatch=expected && assessment?.contactPlan?.recommendation && assessment.contactPlan.recommendation!==expected;
     const localFindings=assessment?premiseFindings(claimUnits({...assessment,text}),register):[];
-    const localIssue=groundingIssue||(planMismatch?'incorrect_commercial_recommendation':null)||localFindings[0]?.code||taskIssues(turnTask(input),text,assessment?.unknowns)[0]||reviewCopy(text,conversation,decision,config.now);
+    const localIssues=new Set([
+      groundingIssue, planMismatch?'incorrect_commercial_recommendation':null,
+      ...localFindings.map(f=>f.code), ...taskIssues(turnTask(input),text,assessment?.unknowns),
+      reviewCopy(text,conversation,decision,config.now)
+    ].filter(Boolean));
+    const localIssue=[...localIssues].join(',');
+    if(localIssues.has('exclusive_value_condition'))localFindings.push({
+      code:'exclusive_value_condition',path:'text',
+      reason:'Preserve a comparação com o link existente. Apresente uma ocasião em que a página ajudaria; não afirme que ela só teria valor sob essa condição.'
+    });
     stage='semantic_review';
     const semantic=assessment&&!localIssue?await semanticReview({assessment:{...assessment,text},prompt,apiKey,model,fetcher,trace,timeoutMs:config.timeoutMs}):null;
     const apiRequests=trace.calls.length;

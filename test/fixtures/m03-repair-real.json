@@ -1,0 +1,51 @@
+[
+  {
+    "contactPlan": {
+      "action": "draft",
+      "strength": "strong",
+      "service": "landing_page",
+      "evidenceRefs": [
+        "inbound:0",
+        "policy:functions"
+      ],
+      "recommendation": "AVANÇAR",
+      "changeCondition": "Confirmar se a página atual de inscrição já contém todos os detalhes do curso ou se falta espaço para descrever a oferta.",
+      "buyerTask": "Avaliar a pertinência de uma landing page para o intensivo de inglês.",
+      "contactReason": "Cliente possui site e link de inscrição, mas questiona a utilidade de uma landing page para nova turma.",
+      "pageRole": "Concentrar informações específicas do curso para facilitar a decisão de matrícula, sem desviar a atenção do site principal.",
+      "nextMove": "Explicar a função da landing page e perguntar se a página atual já comporta os detalhes do intensivo ou se há necessidade de mais espaço para apresentação.",
+      "researchNeeded": ""
+    },
+    "strategy": "esclarecimento",
+    "interlocutor": "Responsável",
+    "unknowns": [
+      "Conteúdo detalhado da página de inscrição atual",
+      "Se a página atual permite a inclusão de elementos de convencimento sobre o intensivo"
+    ],
+    "text": "Olá. Entendo perfeitamente a preferência por manter sua estrutura atual e a agência parceira. Uma landing page, nesse caso, não substitui seu site, mas pode atuar como um complemento focado. Ela serve para concentrar exclusivamente as informações do intensivo — como diferenciais, metodologia e detalhes da turma — guiando o interessado diretamente para a inscrição, sem as distrações de um menu de navegação completo. Se a sua página atual de inscrição já apresenta todo esse conteúdo de forma clara, ela já cumpre o papel. A landing page só acrescentaria se você sentir que falta espaço para descrever melhor o intensivo antes do clique final. Como é hoje a página onde o interessado cai ao clicar no link de inscrição?"
+  },
+  {
+    "contactPlan": {
+      "action": "draft",
+      "strength": "strong",
+      "service": "landing_page",
+      "evidenceRefs": [
+        "inbound:0"
+      ],
+      "recommendation": "INVESTIGAR",
+      "changeCondition": "Confirmar se o link de inscrição atual possui limitações de conteúdo ou espaço que o cliente gostaria de resolver.",
+      "buyerTask": "avaliar a utilidade de uma landing page para o intensivo de inglês sem substituir o site ou a agência atual",
+      "contactReason": "O cliente deseja entender se uma landing page específica faria sentido para a divulgação da próxima turma do intensivo de inglês, mantendo o site e a agência atuais.",
+      "pageRole": "reunir as informações da oferta específica do intensivo e conduzir o interessado ao link de inscrição.",
+      "nextMove": "Explicar que a landing page é um complemento focado na oferta e perguntar como é a experiência do usuário no link de inscrição atual para verificar se ele já atende ao objetivo ou se falta espaço para informações que o cliente deseja destacar.",
+      "researchNeeded": ""
+    },
+    "strategy": "esclarecimento",
+    "interlocutor": "Responsável pela Rota Lumen Idiomas",
+    "unknowns": [
+      "Conteúdo atual do link de inscrição",
+      "Se o link de inscrição atual permite a inclusão de todas as informações que o cliente considera necessárias"
+    ],
+    "text": "Olá. Entendo perfeitamente a preferência por manter sua estrutura e a agência parceira. Como a landing page tem o papel de concentrar informações sobre uma oferta específica e direcionar para a inscrição, ela seria um complemento ao seu site atual. Se o seu link de inscrição já apresenta todas as informações que você deseja comunicar sobre o intensivo, ele já cumpre a função necessária. A landing page só acrescentaria valor se você sentir que a página atual não oferece espaço ou foco suficiente para os detalhes que você precisa expor antes da inscrição. Como é hoje a página que o interessado acessa ao clicar nesse link?"
+  }
+]

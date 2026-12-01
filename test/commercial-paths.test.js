@@ -73,3 +73,24 @@ test('Tela do operador mantém decisão e condição fora do campo de cópia, in
  assert.equal($('commercial-direction').textContent,'');
  assert.equal($('answer').value,'Mensagem antiga.');
 });
+
+test('Rodada real 46566643647: diagnostica conteúdo e exclusividade antes do único reparo',async()=>{
+ const candidates=JSON.parse(readFileSync(new URL('./fixtures/m03-repair-real.json',import.meta.url)));
+ const store=createStore();
+ store.ingest({phone,id:'initial',text:initial,manual:true});
+ let index=0;
+ const result=await createReviewedDraft(store,phone,{manual:true,geminiApiKey:'fake'},async(_,o)=>{
+  const input=JSON.parse(JSON.parse(o.body).contents[0].parts[0].text);
+  if(index===1){
+   const codes=input.repairFindings.map(f=>f.code);
+   assert.ok(codes.includes('unconfirmed_content'));
+   assert.ok(codes.includes('exclusive_value_condition'));
+  }
+  const data=candidates[index++];
+  return {ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]})};
+ });
+ assert.equal(index,2);
+ assert.equal(result.generationMeta.errorCode,'quality_block');
+ const conditional='Se o link abrir direto na inscrição, uma página pode apresentar a turma antes do formulário.';
+ assert.deepEqual(taskIssues(turnTask({turnPurpose:'reply',latestMessage:initial}),conditional),[]);
+});
