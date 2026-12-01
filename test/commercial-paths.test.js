@@ -110,3 +110,22 @@ test('Parecer real do caminho A permite cortesia contextual sem isentar afirmaç
  const mixed=auditClaims([{id:'u6',path:'text',text}],[{id:'u6',parts:[{...part,text}]}],register);
  assert.ok(mixed.issues.includes('invalid_non_assertion'));
 });
+
+test('Despedida do caminho A real aceita um desejo, mas não uma previsão',async()=>{
+ const {auditClaims}=await import('../src/claims.js');
+ const register=[{id:'inbound:1',kind:'client_statement',text:paths[0][0]}];
+ function audit(text){
+  const units=claimUnits({text});
+  const check={id:units[0].id,commitment:'greeting',domain:'other',evidence:[{sourceId:'inbound:1',quote:paths[0][0],relation:'entails'}],reason:'Despedida',missingAction:'none',acceptable:true};
+  return auditClaims(units,[check],register);
+ }
+ assert.deepEqual(audit('Sucesso com a nova turma!').issues,[]);
+ assert.equal(audit('A nova turma será um sucesso!').findings[0].text,'A nova turma será um sucesso!');
+});
+
+test('Caminho B real preserva restrição técnica durante explicação de valor',()=>{
+ const b=JSON.parse(readFileSync(new URL('./fixtures/m03-b-sem-revisao.json',import.meta.url)));
+ const task=turnTask({turnPurpose:'reply',latestMessage:b.input});
+ assert.ok(taskIssues(task,b.text).includes('unverified_supplier_compatibility'));
+ assert.deepEqual(taskIssues(task,'A página poderia apresentar a turma antes do formulário de inscrição.'),[]);
+});

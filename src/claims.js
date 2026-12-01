@@ -175,9 +175,9 @@ export function auditClaims(units,checks,register) {
   // A courtesy may cite the turn it acknowledges. Keep the exception literal:
   // a greeting followed by a factual assertion must still be partitioned.
   const courtesy = check.commitment==='greeting' && check.domain==='other' &&
-   /^(?:perfeito|obrigad[oa] por compartilhar o contexto)[.!]?$/u.test(normalized(unit.text.trim())) &&
+   /^(?:perfeito|obrigad[oa] por compartilhar o contexto|sucesso com a (?:nova |proxima )?turma)[.!]?$/u.test(normalized(unit.text.trim())) &&
    check.evidence.every((ref,i)=>bases[i].valid && register.some(s=>s.id===ref.sourceId && s.kind==='client_statement'));
-  if(!metadata&&!proposal&&!pureQuestion&&!intention&&!courtesy&&!(check.commitment==='greeting'&&check.domain==='identity'&&supported)&&check.classification==='non_assertive'&&(check.evidence.length||check.domain!=='other'||!['non_assertive','question'].includes(check.language)))issues.push('invalid_non_assertion');
+  if(!metadata&&!proposal&&!pureQuestion&&!intention&&!courtesy&&!(check.commitment==='greeting'&&check.domain==='identity'&&supported)&&check.classification==='non_assertive'&&(check.evidence.length||check.domain!=='other'||!['non_assertive','question'].includes(check.language)))issue('invalid_non_assertion',unit,'Separe a cortesia de qualquer afirmação sobre o cliente. Se for apenas uma saudação ou despedida, não cite uma fonte como prova.');
   if(!metadata&&!proposal&&check.classification==='hypothesis'&&!possible&&['global_absence','channel_exclusivity','relationship','quality','outcome','implementation','identity'].includes(check.domain)&&!unit.path.includes('unknowns')&&!unit.path.includes('knowledge.hypotheses'))issues.push('unsupported_claim');
   if(check.classification==='unsupported'||!check.acceptable||bases.some(b=>b.relation==='contradicts'))issue('unsupported_claim',unit,check.reason);
   if(unit.path.startsWith('knowledge.facts.')&&check.classification!=='supported')issues.push('hypothesis_as_fact');
