@@ -94,3 +94,19 @@ test('Rodada real 46566643647: diagnostica conteúdo e exclusividade antes do ú
  const conditional='Se o link abrir direto na inscrição, uma página pode apresentar a turma antes do formulário.';
  assert.deepEqual(taskIssues(turnTask({turnPurpose:'reply',latestMessage:initial}),conditional),[]);
 });
+
+test('Parecer real do caminho A permite cortesia contextual sem isentar afirmações',async()=>{
+ const {auditClaims}=await import('../src/claims.js');
+ const fixtureA=JSON.parse(readFileSync(new URL('./fixtures/m03-route-a-real.json',import.meta.url)));
+ const register=[
+  {id:'inbound:0',kind:'client_statement',text:initial},
+  {id:'inbound:1',kind:'client_statement',text:fixtureA.input},
+  {id:'context:company',kind:'operator_record',text:'Rota Lumen Idiomas'}
+ ];
+ const audit=auditClaims(claimUnits(fixtureA.candidate),fixtureA.review.claimAudit,register);
+ assert.deepEqual(audit.issues,[]);
+ const part=fixtureA.review.claimAudit.find(u=>u.id==='u6').parts[0];
+ const text='Perfeito, sua agência gerencia a divulgação.';
+ const mixed=auditClaims([{id:'u6',path:'text',text}],[{id:'u6',parts:[{...part,text}]}],register);
+ assert.ok(mixed.issues.includes('invalid_non_assertion'));
+});

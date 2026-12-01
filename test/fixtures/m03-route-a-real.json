@@ -1,0 +1,247 @@
+{
+  "run": 46569104557,
+  "input": "O link já explica tudo sobre o intensivo e permite fazer a inscrição.",
+  "candidate": {
+    "contactPlan": {
+      "action": "draft",
+      "strength": "strong",
+      "service": "none",
+      "evidenceRefs": [
+        "inbound:1"
+      ],
+      "recommendation": "NÃO PROPOR",
+      "changeCondition": "O cliente declarou que o link atual já atende plenamente o objetivo de apresentar a oferta e realizar a inscrição, confirmando que não há lacuna de apresentação.",
+      "buyerTask": "Divulgar a próxima turma de intensivo de inglês para adultos",
+      "contactReason": "O interlocutor confirmou que o link de inscrição atual já apresenta todas as informações sobre o intensivo e permite a inscrição diretamente.",
+      "pageRole": "Nenhuma, dado que o caminho atual já cumpre a função de apresentação e conversão.",
+      "nextMove": "Confirmar que o caminho atual é adequado e encerrar o contato, respeitando a preferência do cliente em manter sua estrutura.",
+      "researchNeeded": ""
+    },
+    "strategy": "encerramento",
+    "interlocutor": "Responsável pela Rota Lumen Idiomas",
+    "unknowns": [],
+    "text": "Perfeito. Se o link atual já apresenta todas as informações necessárias e permite a inscrição com clareza, ele já cumpre o papel de levar o interessado à ação. Pode seguir com o caminho que já possui. Obrigado por compartilhar o contexto."
+  },
+  "review": {
+    "claimAudit": [
+      {
+        "id": "u0",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "observation",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "O link já explica tudo sobre o intensivo e permite fazer a inscrição.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "O cliente confirmou explicitamente que o link atual atende às necessidades de apresentação e conversão.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "O cliente declarou que o link atual já atende plenamente o objetivo de apresentar a oferta e realizar a inscrição, confirmando que não há lacuna de apresentação."
+          }
+        ]
+      },
+      {
+        "id": "u1",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "other",
+            "evidence": [
+              {
+                "sourceId": "inbound:0",
+                "quote": "Vamos divulgar a próxima turma",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Objetivo declarado pelo cliente no primeiro turno.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Divulgar a próxima turma de intensivo de inglês para adultos"
+          }
+        ]
+      },
+      {
+        "id": "u2",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "observation",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "O link já explica tudo sobre o intensivo e permite fazer a inscrição.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Confirmação direta do interlocutor sobre a funcionalidade do link.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "O interlocutor confirmou que o link de inscrição atual já apresenta todas as informações sobre o intensivo e permite a inscrição diretamente."
+          }
+        ]
+      },
+      {
+        "id": "u3",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "function",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "O link já explica tudo sobre o intensivo e permite fazer a inscrição.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "A ausência de lacuna funcional torna desnecessária a proposta de uma nova página.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Nenhuma, dado que o caminho atual já cumpre a função de apresentação e conversão."
+          }
+        ]
+      },
+      {
+        "id": "u4",
+        "parts": [
+          {
+            "commitment": "intention",
+            "domain": "other",
+            "evidence": [
+              {
+                "sourceId": "inbound:0",
+                "quote": "não quero trocar o site nem a agência",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Respeito à preferência do cliente conforme solicitado.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Confirmar que o caminho atual é adequado e encerrar o contato, respeitando a preferência do cliente em manter sua estrutura."
+          }
+        ]
+      },
+      {
+        "id": "u5",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "identity",
+            "evidence": [
+              {
+                "sourceId": "inbound:0",
+                "quote": "Sou o responsável.",
+                "relation": "entails"
+              },
+              {
+                "sourceId": "context:company",
+                "quote": "Rota Lumen Idiomas",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Identidade confirmada pelo próprio interlocutor e registro de contexto.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Responsável pela Rota Lumen Idiomas"
+          }
+        ]
+      },
+      {
+        "id": "u6",
+        "parts": [
+          {
+            "commitment": "greeting",
+            "domain": "other",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "O link já explica tudo sobre o intensivo e permite fazer a inscrição.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Saudação natural de encerramento.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Perfeito. "
+          }
+        ]
+      },
+      {
+        "id": "u7",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "function",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "O link já explica tudo sobre o intensivo e permite fazer a inscrição.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Validação lógica baseada na declaração do cliente.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Se o link atual já apresenta todas as informações necessárias e permite a inscrição com clareza, ele já cumpre o papel de levar o interessado à ação. "
+          }
+        ]
+      },
+      {
+        "id": "u8",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "function",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "O link já explica tudo sobre o intensivo e permite fazer a inscrição.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Conclusão lógica de que não há necessidade de intervenção.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Pode seguir com o caminho que já possui. "
+          }
+        ]
+      },
+      {
+        "id": "u9",
+        "parts": [
+          {
+            "commitment": "greeting",
+            "domain": "other",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "O link já explica tudo sobre o intensivo e permite fazer a inscrição.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Encerramento educado.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Obrigado por compartilhar o contexto."
+          }
+        ]
+      }
+    ],
+    "quality": {
+      "factualSafety": "pass",
+      "planQuality": "pass",
+      "messageQuality": "pass"
+    },
+    "feedback": "O plano e a mensagem estão alinhados com a confirmação do cliente de que sua estrutura atual é suficiente. A recomendação de não propor nada novo respeita a preferência do cliente e a ausência de lacunas funcionais.",
+    "questionCount": 0,
+    "unsupportedClaims": [],
+    "wrongIdentity": false,
+    "repeatedQuestion": false,
+    "pressureAfterRefusal": false,
+    "genericApproach": false,
+    "strategyConsistent": true
+  }
+}
