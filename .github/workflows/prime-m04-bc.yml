@@ -1,0 +1,78 @@
+name: Rota Lumen isolada 3b3c597
+on:
+  push:
+    branches: [work/v4.2-visual-copilot]
+    paths: ['.github/workflows/prime-m04-bc.yml']
+permissions:
+  contents: read
+jobs:
+  validar:
+    if: github.run_attempt == 1 && github.event.head_commit.message == 'Validar Missao 04 C e B em 3b3c597'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: gemini-v42-tests
+      deployment: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3b3c597431114e455f725a2028d294d661af3c79
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Avaliar conversa fictícia em memória
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_V42_TEST_API_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {createStore} from './src/core.js';
+          import {createReviewedDraft} from './src/advisor.js';
+          import {writeFileSync} from 'node:fs';
+          if (!process.env.GEMINI_API_KEY) throw Error('Credencial de teste indisponível');
+          const phone = '0000000000000';
+          const branches=[
+
+           ['C','Entendi. Quero uma proposta para essa página.'],
+           ['B','O link leva direto para o formulário. A pessoa não encontra ali as informações da turma.']
+          ];
+          const report={commit:'3b3c597431114e455f725a2028d294d661af3c79',turns:[]};
+          const prior="Compreendo que deseja manter a estrutura atual com sua agência. Uma landing page pode ser útil se o seu link de inscrição atual for apenas um formulário, pois ela permitiria apresentar os detalhes da turma de intensivo em um único local, antes da ação de inscrição. Para eu entender melhor se ela faz sentido para o seu caso, o link de inscrição que vocês usam hoje já contém as informações sobre o intensivo ou ele funciona apenas como um formulário de cadastro?"; let total=0, unavailable=false;
+          for(const [id,input] of branches){
+           const store=createStore();
+           store.setContext(phone,{company:'Rota Lumen Idiomas',sector:'Escola de idiomas'});
+           store.ingest({phone,id:'initial',manual:true,text:'Sou o responsável. Já temos um site e um link de inscrição para nosso intensivo de inglês para adultos. Vamos divulgar a próxima turma, mas não quero trocar o site nem a agência. Queria entender se uma landing page específica faria sentido.'});
+           if(input){
+            store.ingest({phone,id,manual:true,text:input});
+            const get=store.get.bind(store);
+            store.get=(p)=>{const c=get(p);c.messages.splice(1,0,{id:'prior',direction:'outbound',text:prior,timestamp:c.messages[0].timestamp});return c};
+           }
+           const turn={id,input,calls:[],rejections:[]};report.turns.push(turn);
+           const flush=()=>writeFileSync('rota-lumen.json',JSON.stringify(report,null,2));
+           async function observe(url,options){
+            if(unavailable||options.signal.aborted||total>=8||turn.calls.length>=4||new URL(url).origin!=='https://generativelanguage.googleapis.com')throw Error('Limite');
+            total++;
+            const review=!!JSON.parse(options.body).generationConfig.responseSchema.properties.questionCount;
+            const call={stage:review?'review':'generation'};turn.calls.push(call);const start=performance.now();
+            try{
+             const res=await fetch(url,{...options,redirect:'error'});call.http=res.status;if(res.status===503)unavailable=true;
+             if(res.ok){const data=await res.clone().json();call.output=data.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text??'').join('')??''}
+             return res;
+            }finally{call.ms=Math.round(performance.now()-start);flush()}
+           }
+           turn.result=await createReviewedDraft(store,phone,{manual:true,opening:false,tone:'consultivo',geminiApiKey:process.env.GEMINI_API_KEY,onQualityRejection:r=>turn.rejections.push(r)},observe);
+           flush();
+           const d=turn.result.draft;
+           console.log('M04_TURN '+JSON.stringify({id,calls:turn.calls.map(({stage,http,ms})=>({stage,http,ms})),result:d?{text:d.text,provider:d.provider,meta:d.generationMeta?.commercialDecision,error:d.generationMeta?.errorCode}:{reason:turn.result.reason,meta:turn.result.generationMeta},rejections:turn.rejections.map(r=>r.issues)}));
+           if(unavailable){process.exitCode=1;break}
+           if(!turn.result.created||d?.provider!=='gemini'||d.generationMeta?.qualityReview!=='gemini_semantic_and_local'){process.exitCode=1;continue}
+           
+          }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rota-lumen-3b3c597
+          path: rota-lumen.json
+          retention-days: 14
