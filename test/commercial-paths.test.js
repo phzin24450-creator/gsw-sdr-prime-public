@@ -129,3 +129,26 @@ test('Caminho B real preserva restrição técnica durante explicação de valor
  assert.ok(taskIssues(task,b.text).includes('unverified_supplier_compatibility'));
  assert.deepEqual(taskIssues(task,'A página poderia apresentar a turma antes do formulário de inscrição.'),[]);
 });
+
+test('Missão 04 reproduz geração e revisão originais de A no fluxo de rascunho', async () => {
+ const recorded=JSON.parse(readFileSync(new URL('./fixtures/m04-a-replay.json',import.meta.url)));
+ const replies=[recorded.generation,recorded.review];
+ const result=await createReviewedDraft(conversation(paths[0][0]),phone,{manual:true,geminiApiKey:'fake'},async()=>{
+  assert.ok(replies.length);
+  return {ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(replies.shift())}]}}]})};
+ });
+ assert.equal(replies.length,0);
+ assert.equal(result.draft?.status,'PENDING_REVIEW');
+ assert.equal(result.draft.text,recorded.generation.text);
+ assert.equal(result.draft.generationMeta.commercialDecision.contactPlan.recommendation,'NÃO PROPOR');
+});
+
+test('Missão 04 verifica premissas individuais do candidato real B e preserva a função legítima',()=>{
+ const recorded=JSON.parse(readFileSync(new URL('./fixtures/m03-b-sem-revisao.json',import.meta.url)));
+ const register=[initial,recorded.input].map((text,i)=>({id:'inbound:'+i,kind:'client_statement',text}));
+ const findings=text=>premiseFindings(claimUnits({text}),register);
+ for(const text of ['O interessado pode conhecer o programa.','A página mostraria o que diferencia esse curso.'])
+  assert.ok(findings(text).some(f=>f.code==='unconfirmed_content'));
+ assert.ok(findings(recorded.text).some(f=>f.code==='unsupported_outcome'));
+ assert.deepEqual(findings('Uma página pode apresentar o intensivo antes de abrir o formulário.'),[]);
+});

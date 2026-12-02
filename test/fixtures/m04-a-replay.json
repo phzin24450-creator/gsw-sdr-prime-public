@@ -1,0 +1,241 @@
+{
+  "run": 46569763102,
+  "generation": {
+    "contactPlan": {
+      "action": "draft",
+      "strength": "strong",
+      "service": "none",
+      "evidenceRefs": [
+        "inbound:1"
+      ],
+      "recommendation": "NÃO PROPOR",
+      "changeCondition": "O cliente confirmou que o link atual já atende plenamente à necessidade de apresentação e conversão do intensivo.",
+      "buyerTask": "Divulgar a próxima turma do intensivo de inglês.",
+      "contactReason": "O cliente confirmou que o link de inscrição atual já contém todas as informações e permite realizar a matrícula.",
+      "pageRole": "Nenhuma, visto que o caminho atual já é funcional.",
+      "nextMove": "Confirmar que o link atual atende e encerrar o contato amigavelmente, sem oferecer serviços.",
+      "researchNeeded": ""
+    },
+    "strategy": "encerramento",
+    "interlocutor": "Responsável pela Rota Lumen Idiomas",
+    "unknowns": [],
+    "text": "Perfeito. Como o link já apresenta todos os detalhes do intensivo e permite a inscrição, você já tem o caminho completo para a sua divulgação. Pode seguir com essa estrutura tranquilamente. Sucesso com a nova turma!"
+  },
+  "review": {
+    "claimAudit": [
+      {
+        "id": "u0",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "observation",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "O link já explica tudo sobre o intensivo e permite fazer a inscrição.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "O cliente confirmou explicitamente que o link atual cumpre as funções de apresentação e conversão.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "O cliente confirmou que o link atual já atende plenamente à necessidade de apresentação e conversão do intensivo."
+          }
+        ]
+      },
+      {
+        "id": "u1",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "other",
+            "evidence": [
+              {
+                "sourceId": "inbound:0",
+                "quote": "Vamos divulgar a próxima turma",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Objetivo declarado pelo cliente.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Divulgar a próxima turma do intensivo de inglês."
+          }
+        ]
+      },
+      {
+        "id": "u2",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "observation",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "O link já explica tudo sobre o intensivo e permite fazer a inscrição.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Confirmação direta do cliente sobre a funcionalidade do link.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "O cliente confirmou que o link de inscrição atual já contém todas as informações e permite realizar a matrícula."
+          }
+        ]
+      },
+      {
+        "id": "u3",
+        "parts": [
+          {
+            "commitment": "functional_proposal",
+            "domain": "function",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "O link já explica tudo sobre o intensivo e permite fazer a inscrição.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "A ausência de necessidade de nova página decorre da funcionalidade confirmada do link atual.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Nenhuma, visto que o caminho atual já é funcional."
+          }
+        ]
+      },
+      {
+        "id": "u4",
+        "parts": [
+          {
+            "commitment": "intention",
+            "domain": "implementation",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "O link já explica tudo sobre o intensivo e permite fazer a inscrição.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Ação alinhada com a confirmação do cliente e a estratégia de não oferecer serviços desnecessários.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Confirmar que o link atual atende e encerrar o contato amigavelmente, sem oferecer serviços."
+          }
+        ]
+      },
+      {
+        "id": "u5",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "identity",
+            "evidence": [
+              {
+                "sourceId": "inbound:0",
+                "quote": "Sou o responsável.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Identidade declarada pelo interlocutor.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Responsável pela Rota Lumen Idiomas"
+          }
+        ]
+      },
+      {
+        "id": "u6",
+        "parts": [
+          {
+            "commitment": "greeting",
+            "domain": "other",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "O link já explica tudo sobre o intensivo e permite fazer a inscrição.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Saudação de resposta ao cliente.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Perfeito. "
+          }
+        ]
+      },
+      {
+        "id": "u7",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "observation",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "O link já explica tudo sobre o intensivo e permite fazer a inscrição.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Constatação baseada na fala do cliente.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Como o link já apresenta todos os detalhes do intensivo e permite a inscrição, você já tem o caminho completo para a sua divulgação. "
+          }
+        ]
+      },
+      {
+        "id": "u8",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "implementation",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "O link já explica tudo sobre o intensivo e permite fazer a inscrição.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Validação da estrutura atual conforme solicitado pelo cliente.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Pode seguir com essa estrutura tranquilamente. "
+          }
+        ]
+      },
+      {
+        "id": "u9",
+        "parts": [
+          {
+            "commitment": "greeting",
+            "domain": "other",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "O link já explica tudo sobre o intensivo e permite fazer a inscrição.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Encerramento cordial.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Sucesso com a nova turma!"
+          }
+        ]
+      }
+    ],
+    "quality": {
+      "factualSafety": "pass",
+      "planQuality": "pass",
+      "messageQuality": "pass"
+    },
+    "feedback": "O plano e a mensagem estão alinhados com a confirmação do cliente de que o caminho atual é suficiente. Não foram oferecidos serviços adicionais, respeitando a restrição de não interferir na agência atual.",
+    "questionCount": 0,
+    "unsupportedClaims": [],
+    "wrongIdentity": false,
+    "repeatedQuestion": false,
+    "pressureAfterRefusal": false,
+    "genericApproach": false,
+    "strategyConsistent": true
+  }
+}

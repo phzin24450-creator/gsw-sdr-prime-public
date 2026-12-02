@@ -112,6 +112,18 @@ export function premiseFindings(units,register) {
     if(new RegExp('\\b'+term+'\\b').test(text)&&!new RegExp('\\b'+term+'\\b').test(evidence))findings.push({code:'unconfirmed_content',id:u.id,path:u.path,text:u.text,reason:'O conteúdo '+term+' não foi fornecido. Use apenas o conteúdo confirmado ou pergunte sobre sua existência, sem pressupor disponibilidade.'});
    }
   }
+  if(u.path==='text' && /\b(?:curso|turma|intensivo)\b/.test(evidence)){
+   const courseMaterials=[
+    [/\b(?:conhecer|apresentar|mostrar) [^.!?]{0,75}\bo programa\b/, /\bprograma\b/],
+    [/\bo que diferencia (?:esse|este|o) curso\b/, /\bdiferencia(?:l|is)?\b/]
+   ];
+   for(const [presupposition,sourceTerm] of courseMaterials){
+    if(presupposition.test(text) && !sourceTerm.test(evidence) && !/\b(?:se houver|caso exista)\b/.test(text))
+     findings.push({code:'unconfirmed_content',id:u.id,path:u.path,text:u.text,reason:'A fonte não informa esse material do curso. Preserve a apresentação da turma e use só os detalhes confirmados.'});
+   }
+   if(/\b(?:apos|depois de) o (?:aluno|interessado) ja (?:estar ciente|ter entendido)\b/.test(text))
+    findings.push({code:'unsupported_outcome',id:u.id,path:u.path,text:u.text,reason:'A página pode disponibilizar informações antes da inscrição. Não assegure que o aluno as compreendeu.'});
+  }
   for(const [claim,proof,reason]of checks){
    // Exclusive focus of a proposed page is legitimate; channel exclusivity is not.
    if(reason.startsWith('A fonte')&&!/atendimento|redes|canal|rota|whatsapp/.test(text))continue;

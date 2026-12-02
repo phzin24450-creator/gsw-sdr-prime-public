@@ -111,6 +111,7 @@ test('Review timeout preserves trace and never saves the unreviewed candidate',a
   return new Promise((resolve,reject)=>o.signal.addEventListener('abort',()=>reject(Object.assign(Error('SECRET-FIXTURE'),{name:'AbortError'})),{once:true}));
  });
  assert.equal(calls,2);assert.equal(r.draft.provider,'rules_fallback');assert.notEqual(r.draft.text,draft.text);
+ assert.equal(r.draft.status,'PENDING_REVIEW');assert.equal(r.draft.generationMeta.status,'fallback');
  assert.equal(r.draft.generationMeta.errorCode,'timeout');assert.equal(r.draft.generationMeta.stage,'semantic_review');
  assert.equal(r.draft.generationMeta.telemetry.calls[1].errorCode,'timeout');
  assert.ok(!JSON.stringify(r).includes('SECRET-FIXTURE'));assert.ok(!r.draft.generationMeta.qualityReview);
