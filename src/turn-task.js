@@ -1,3 +1,4 @@
+import {technicalPromise} from './claims.js';
 const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 export function turnTask(input){
  const observation=fold(input.verifiedObservation);
@@ -7,13 +8,13 @@ export function turnTask(input){
   return {id:'pause',recommendation:'NÃO PROPOR',instruction:'A prioridade mudou. Acolha e encerre este turno sem nova oferta, agenda ou pressão.'};
  const proposalRequest=/\b(?:me (?:manda|mande|envia|envie)|pode (?:me )?(?:enviar|mandar|preparar)|quero(?: receber)?) (?:uma |a )?proposta\b/;
  if(input.turnPurpose==='reply' && proposalRequest.test(latest) && !/\bnao\b[^.!?]{0,30}\bproposta\b/.test(latest)){
-  return {id:'proposal',recommendation:'AVANÇAR',instruction:'O cliente pediu proposta. Retome o escopo e as restrições já definidos no histórico. Avance para a preparação da proposta pelo proprietário. Pergunte apenas se faltar uma definição que altere a proposta. Não anuncie envio já feito nem invente condições.'};
+  return {id:'proposal',recommendation:'AVANÇAR',instruction:'O cliente pediu proposta. Retome o escopo e as restrições já definidos no histórico. Avance para a preparação da proposta pelo proprietário. Pergunte apenas se faltar uma definição que altere a proposta. Prepare a proposta. A preferência por manter a agência é requisito a considerar no escopo. Só o proprietário pode assumir envio, datas e condições. Registre na nota o que ele deve confirmar.'};
  }
  if(input.turnPurpose==='reply' && /\blink\b/.test(latest)){
   if(/(?:ja explica tudo|reune todas as informacoes)/.test(latest) && /permite (?:fazer )?a inscricao/.test(latest) && !/\b(?:nao|mas|porem)\b/.test(latest))
    return {id:'existing_route',recommendation:'NÃO PROPOR',instruction:'O cliente confirmou apresentação e inscrição suficientes. Recomende diretamente usar o link para esta turma. Evite concluir que toda a divulgação está resolvida ou que há resultado de conversão confirmado. Responda que pode usar o caminho existente. Não ofereça outra página nem reabra a investigação. Uma resposta útil ainda é draft mesmo com recomendação NÃO PROPOR.'};
   if(/(?:direto|diretamente) (?:para |ao |pro )(?:o )?formulario/.test(latest) && /nao (?:encontra|apresenta|mostra|tem)/.test(latest))
-   return {id:'presentation_gap',recommendation:'AVANÇAR',instruction:'O cliente descreveu uma lacuna antes do formulário. Explique como apresentar a oferta antes da inscrição. Preserve o formulário e as preferências no histórico. Não volte a perguntar o que o link contém.'};
+   return {id:'presentation_gap',recommendation:'AVANÇAR',instruction:'O cliente descreveu uma lacuna antes do formulário. Explique como apresentar a oferta antes da inscrição. Preserve o formulário e as preferências no histórico. Use as informações fornecidas sobre a turma. Trate apresentação antes da inscrição como função possível. Conteúdo, hospedagem e integração dependem de confirmação. Não volte a perguntar o que o link contém.'};
  }
  if(input.turnPurpose==='reply' && /agencia|fornecedor/.test(latest) &&
     /nao quero|manter/.test(latest) && /landing page/.test(latest) &&
@@ -29,7 +30,7 @@ export function taskIssues(task,text,unknowns){
  if(/(?:nota interna|recomendacao para (?:o operador|pedro))\s*:/.test(t))issues.push('private_note_in_copy');
  if(task?.id==='existing_route' && /(?:vamos|quer|posso) (?:criar|montar|preparar) (?:outra |uma )?(?:landing page|pagina|proposta)/.test(t))issues.push('premature_offer');
  if(task?.id==='verify_route'&&/consider\w*|avali\w*.{0,70}(?:possibilidade|ter um|site proprio)|interesse.{0,40}(?:site|pagina)|faz sentido.{0,50}(?:site|pagina)/.test(t))issues.push('premature_offer');
- if(['respect_supplier','presentation_gap','proposal'].includes(task?.id)&&/sem (?:(?:precisar|necessidade de) )?(?:interferir|alterar|mexer)|(?:funciona|funcionaria|construida).{0,25}independente|projeto isolado|formato independente/.test(t))issues.push('unverified_supplier_compatibility');
+ if(['respect_supplier','presentation_gap','proposal'].includes(task?.id)&&technicalPromise(text))issues.push('unverified_supplier_compatibility');
  if(task?.id==='respect_supplier'&&/gestao vigente|premissa clara|manteremos.{0,50}ponto em aberto/.test(t))issues.push('bureaucratic_supplier_reply');
  if(task?.id==='respect_supplier' && /(?:so|somente|apenas) (?:acrescentaria(?: valor)?|seria util|faria sentido) se/.test(t))issues.push('exclusive_value_condition');
  // The candidate itself treats the existing route's content as unresolved.

@@ -169,6 +169,9 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
     const raw=(candidate?.content?.parts||[]).filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join('').trim();
     let assessment=null;
     if(raw.startsWith('{')) {try {assessment=JSON.parse(raw);}catch{throw new GenerationError('invalid_response')}}
+    const task=turnTask(input);
+    if(['proposal','presentation_gap'].includes(task.id) && !assessment?.contactPlan)
+      throw new GenerationError('invalid_response');
     if(assessment && (typeof assessment.text!=='string'||!COMMERCIAL_SCHEMA.properties.strategy.enum.includes(assessment.strategy)))throw new GenerationError('invalid_response');
     if(assessment?.contactPlan){
       const plan=assessment.contactPlan;
@@ -189,13 +192,27 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
       const refs=commercialDecision.contactPlan.evidenceRefs;
       commercialDecision.sourceFacts=input.evidenceRegister.filter(e=>refs.includes(e.id) && ['client_statement','provided_verified_observation'].includes(e.kind)).map(e=>e.text);
     }
-    if(config.onGeneratedCandidate)config.onGeneratedCandidate({text:minimize(text),decision:commercialDecision});
+    if(config.onGeneratedCandidate)config.onGeneratedCandidate({text:minimize(text),decision:structuredClone(commercialDecision)});
     const register=JSON.parse(prompt.input).evidenceRegister;
     const refs=commercialDecision?.opportunity?.evidenceRefs;
     const groundingIssue=refs&&(!Array.isArray(refs)||refs.some(id=>!register.some(item=>item.id===id)))?'invalid_evidence_reference':null;
     const expected=turnTask(input).recommendation;
     const planMismatch=expected && assessment?.contactPlan?.recommendation && assessment.contactPlan.recommendation!==expected;
-    const localFindings=assessment?premiseFindings(claimUnits({...assessment,text}),register):[];
+    let localFindings=assessment?premiseFindings(claimUnits({...assessment,text}),register):[];
+    const noteCorrections=localFindings.filter(f=>f.path==='contactPlan.changeCondition');
+    if(noteCorrections.length && task.id==='proposal'){
+      // Replace the private recommendation before reviewing the final pair.
+      // Other defects, including those in the client copy, still require repair.
+      assessment.contactPlan.changeCondition='Confirmar com o proprietário os detalhes de implementação antes de fechar o escopo.';
+      localFindings=localFindings.filter(f=>f.path!=='contactPlan.changeCondition');
+    }
+    if(task.id==='proposal'){
+      for(const unit of claimUnits({...assessment,text})){
+        const term=unit.text.match(/R\$\s*[\d.,]+|\b(?:prazo de|entregamos em|entrega em) \d+ (?:dias?|semanas?)|\d+% de desconto/iu);
+        if(term && !register.some(s=>s.kind==='operator_record' && s.text.trim()===unit.text.trim()))
+          localFindings.push({code:'unconfirmed_commercial_term',id:unit.id,path:unit.path,text:unit.text,reason:'O pedido de proposta não autoriza este valor, prazo ou desconto. Deixe a condição para o proprietário confirmar.'});
+      }
+    }
     const localIssues=new Set([
       groundingIssue, planMismatch?'incorrect_commercial_recommendation':null,
       ...localFindings.map(f=>f.code), ...taskIssues(turnTask(input),text,assessment?.unknowns),
@@ -216,9 +233,9 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
       // Reserve two calls for repair + review, even after a transport retry.
       // A transient failure must not consume the independent quality repair.
       if (!config.qualityRetry && apiRequests<=2) return requestModelDraft(conversation,decision,{...config,qualityRetry:issue,qualityDraft:text,qualityFeedback:findings.length?JSON.stringify(findings):semantic?.feedback,qualityFindings:findings,callsBefore:apiRequests},fetcher);
-      const failure=new GenerationError('quality_block'); failure.qualityIssues=issue.split(','); throw failure;
+      const failure=new GenerationError('quality_block'); failure.qualityIssues=issue.split(','); failure.repairFindings=findings; throw failure;
     }
-    return {text,provider:'gemini',generationMeta:{provider:'gemini',model,status:'success',durationMs:Date.now()-started,qualityReview:semantic?'gemini_semantic_and_local':'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
+    return {text,provider:'gemini',generationMeta:{provider:'gemini',model,status:'success',...(noteCorrections.length&&task.id==='proposal'?{noteCorrections}:{}),durationMs:Date.now()-started,qualityReview:semantic?'gemini_semantic_and_local':'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
   }catch(error){const failure=error instanceof GenerationError?error:new GenerationError(error.name==='AbortError'?'timeout':'network_error');failure.stage??=stage;failure.telemetry=trace;throw failure}
 }
 
@@ -246,7 +263,7 @@ async function generate(store, phone, config, fetcher) {
     if(['research_required','no_opportunity'].includes(error.code))return commercialRecommendation(error,config.geminiModel??GEMINI_MODEL);
     const code=error instanceof GenerationError?error.code:'provider_unavailable';
     const generationMeta={...generationFailure(error),model:config.geminiModel??process.env.GEMINI_MODEL??GEMINI_MODEL};
-    if(['safety_block','quality_block'].includes(code))return {created:false,reason:generationMeta.message,generationMeta:{...generationMeta,status:'error'}};
+    if(['safety_block','quality_block'].includes(code))return {created:false,reason:generationMeta.message,generationMeta:{...generationMeta,status:'error',...(error.repairFindings?.length?{repairFindings:error.repairFindings}: {})}};
     generated={text:rulesVariant(conversation,decision,config),provider:code==='missing_key'?'rules':'rules_fallback',generationMeta};
   }
   // Uma regeneração pode repetir uma sugestão arquivada, inclusive após uma edição manual.

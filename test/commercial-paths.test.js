@@ -152,3 +152,98 @@ test('Missão 04 verifica premissas individuais do candidato real B e preserva a
  assert.ok(findings(recorded.text).some(f=>f.code==='unsupported_outcome'));
  assert.deepEqual(findings('Uma página pode apresentar o intensivo antes de abrir o formulário.'),[]);
 });
+
+const recordedM04=JSON.parse(readFileSync(new URL('./fixtures/m041-real.json',import.meta.url)));
+const [proposal,form]=recordedM04.turns;
+const formReply='Uma página da turma poderia explicar o intensivo de inglês para adultos antes de levar a pessoa ao formulário que vocês já usam.';
+const proposalReply='Posso preparar a proposta para a página do intensivo, com a apresentação da turma e o link de inscrição. Vou considerar sua preferência por manter o site e a agência.';
+const sourceRegister=[{id:'inbound:0',kind:'client_statement',text:initial}];
+
+test('M04 real: mesmo parecer positivo separa preferência, condição técnica, envio e nota',async()=>{
+ const {auditClaims}=await import('../src/claims.js');
+ const register=[...sourceRegister,{id:'inbound:1',kind:'client_statement',text:proposal.input}];
+ const audit=auditClaims(claimUnits(proposal.generations[1]),proposal.review.claimAudit,register);
+ for(const code of ['unverified_supplier_compatibility','unauthorized_delivery','mixed_commitment','unconfirmed_scope']){
+  assert.ok(audit.findings.some(f=>f.code===code && f.text && f.path && f.reason),code);
+ }
+});
+
+for(const [turn,edited,codes] of [
+ [form,formReply,['unconfirmed_content','unsupported_outcome','unverified_supplier_compatibility']],
+ [proposal,proposalReply,['unauthorized_delivery','unverified_supplier_compatibility']]
+])test('M04 replay e reparo simulado no fluxo humano: '+turn.id,async()=>{
+ let calls=0;
+ const rejections=[];
+ const generate=async(_url,opts)=>{
+  const req=JSON.parse(opts.body);
+  let data;
+  calls++;
+  if(calls===1)data=turn.generations.at(-1);
+  else if(calls===2){
+   const input=JSON.parse(req.contents[0].parts[0].text);
+   for(const code of codes)assert.ok(input.repairFindings.some(f=>f.code===code && f.text && f.reason),code);
+   data={...turn.generations.at(-1),text:edited};
+  }else{
+   assert.equal(calls,3);
+   const input=JSON.parse(req.contents[0].parts[0].text);
+   if(turn.id==='C')assert.doesNotMatch(input.decision.contactPlan.changeCondition,/escopo está definido/);
+   data={...fixture.review,...transportAudit(opts)};
+  }
+  return {ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]})};
+ };
+ const r=await createReviewedDraft(conversation(turn.input),phone,{manual:true,geminiApiKey:'fake',onQualityRejection:r=>rejections.push(r)},generate);
+ assert.equal(calls,3);assert.equal(rejections.length,1);
+ assert.equal(r.draft?.status,'PENDING_REVIEW');
+ assert.equal(r.draft.text,edited);
+ if(turn.id==='C')assert.equal(r.draft.generationMeta.noteCorrections[0].path,'contactPlan.changeCondition');
+});
+
+test('M04 nota incorreta isolada preserva texto útil, sem regenerar mensagem',async()=>{
+ let calls=0;
+ const r=await createReviewedDraft(conversation(proposal.input),phone,{manual:true,geminiApiKey:'fake'},async(_,o)=>{
+  calls++;
+  const data=calls===1?{...proposal.generations[1],text:proposalReply}:{...fixture.review,...transportAudit(o)};
+  return {ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]})};
+ });
+ assert.equal(calls,2);assert.equal(r.draft?.text,proposalReply);
+ assert.equal(r.draft.generationMeta.noteCorrections[0].text,'Nenhuma, o escopo está definido.');
+ assert.match(r.draft.generationMeta.commercialDecision.contactPlan.changeCondition,/Confirmar com o proprietário/);
+});
+
+test('M04 distingue declaração, condição, hipótese e garantia sobre o site',async()=>{
+ const {auditClaims}=await import('../src/claims.js');
+ for(const text of ['Você prefere seguir sem alterar o site.','Podemos verificar se a página funcionaria de forma independente.','Se a avaliação técnica confirmar a viabilidade, a estrutura atual ficará intacta.']){
+  assert.deepEqual(taskIssues({id:'proposal'},text),[]);
+  assert.deepEqual(premiseFindings(claimUnits({text}),sourceRegister),[]);
+ }
+ const units=claimUnits({text:'Os dois ambientes são tecnicamente autônomos.'});
+ const check={id:units[0].id,commitment:'fact',domain:'implementation',reason:'Parecer positivo simulado',acceptable:true,missingAction:'none',evidence:[{sourceId:'inbound:0',quote:'não quero trocar o site nem a agência',relation:'entails'}]};
+ assert.ok(auditClaims(units,[check],sourceRegister).issues.includes('claim_not_entailed'));
+});
+
+test('Pedido de proposta não autoriza preço, prazo, desconto ou envio',async()=>{
+ for(const term of ['O preço será R$ 900.','Entregamos em 3 dias.','Ofereço 20% de desconto.','Te envio amanhã.']){
+  let calls=0;
+  const data={...proposal.generations[1],text:proposalReply+' '+term};
+  const result=await createReviewedDraft(conversation(proposal.input),phone,{manual:true,geminiApiKey:'fake'},async()=>{
+   calls++;return {ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]})};
+  });
+  assert.equal(calls,2);
+  assert.equal(result.created,false);
+  assert.ok(result.generationMeta.repairFindings.some(f=>f.path==='text' && f.text.trim()===term));
+ }
+});
+
+test('Reparo de B com HTTP 503 fica pendente e identificado como falha de transporte',async()=>{
+ let calls=0;
+ const result=await createReviewedDraft(conversation(form.input),phone,{manual:true,geminiApiKey:'fake'},async()=>{
+  if(++calls===1)return {ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(form.generations[0])}]}}]})};
+  return {ok:false,status:503};
+ });
+ assert.equal(calls,2);
+ assert.equal(result.draft.status,'PENDING_REVIEW');
+ assert.equal(result.draft.provider,'rules_fallback');
+ assert.equal(result.draft.generationMeta.httpStatus,503);
+ assert.equal(result.draft.generationMeta.qualityReview,undefined);
+ assert.notEqual(result.draft.text,form.generations[0].text);
+});

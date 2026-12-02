@@ -1,0 +1,268 @@
+{
+  "run": 46876587036,
+  "turns": [
+    {
+      "id": "C",
+      "input": "Entendi. Quero uma proposta para essa página.",
+      "generations": [
+        {
+          "contactPlan": {
+            "action": "draft",
+            "strength": "strong",
+            "service": "landing_page",
+            "evidenceRefs": [
+              "inbound:0",
+              "inbound:1"
+            ],
+            "recommendation": "AVANÇAR",
+            "changeCondition": "Nenhuma; o cliente confirmou o interesse na proposta após o esclarecimento inicial.",
+            "buyerTask": "Obter proposta para uma landing page focada no intensivo de inglês, mantendo a agência atual para o site institucional.",
+            "contactReason": "O cliente solicitou uma proposta para uma landing page específica para o intensivo de inglês, após entender a função de apresentação de conteúdo da página.",
+            "pageRole": "Apresentar os detalhes da turma de intensivo de inglês para adultos, centralizando as informações antes do link de inscrição.",
+            "nextMove": "Preparar a proposta focada na landing page, respeitando a decisão do cliente de manter a agência atual para os demais serviços.",
+            "researchNeeded": ""
+          },
+          "strategy": "autorizacao",
+          "interlocutor": "Responsável pela Rota Lumen Idiomas",
+          "unknowns": [],
+          "text": "Perfeito. Como o objetivo é criar um ponto de apoio específico para o intensivo de inglês sem interferir na estrutura que vocês já mantêm com sua agência, vou estruturar a proposta focada exclusivamente na construção dessa landing page. Vou preparar os detalhes sobre a apresentação do conteúdo e a condução para o formulário de inscrição e te envio em breve para sua análise."
+        },
+        {
+          "contactPlan": {
+            "action": "draft",
+            "strength": "strong",
+            "service": "landing_page",
+            "evidenceRefs": [
+              "inbound:0",
+              "inbound:1"
+            ],
+            "recommendation": "AVANÇAR",
+            "changeCondition": "Nenhuma, o escopo está definido.",
+            "buyerTask": "Receber proposta para landing page do intensivo.",
+            "contactReason": "Solicitação direta de proposta para landing page.",
+            "pageRole": "Apresentar detalhes do curso intensivo e conduzir à inscrição.",
+            "nextMove": "Preparar e enviar proposta focada na landing page, respeitando a permanência da agência atual.",
+            "researchNeeded": ""
+          },
+          "strategy": "retomada",
+          "interlocutor": "Responsável",
+          "unknowns": [],
+          "text": "Compreendido. Vou preparar a proposta focada exclusivamente na construção dessa landing page para o intensivo de inglês, mantendo a independência da estrutura que vocês já possuem com sua agência. Como o objetivo é apresentar os detalhes do curso e direcionar para o seu link de inscrição, vou formalizar os pontos principais e te envio em breve para sua análise."
+        }
+      ],
+      "review": {
+        "claimAudit": [
+          {
+            "id": "u0",
+            "parts": [
+              {
+                "commitment": "fact",
+                "domain": "other",
+                "evidence": [],
+                "reason": "Declaração de status do plano, não requer prova externa.",
+                "missingAction": "none",
+                "acceptable": true,
+                "text": "Nenhuma, o escopo está definido."
+              }
+            ]
+          },
+          {
+            "id": "u1",
+            "parts": [
+              {
+                "commitment": "functional_proposal",
+                "domain": "function",
+                "evidence": [
+                  {
+                    "sourceId": "inbound:1",
+                    "quote": "Quero uma proposta para essa página.",
+                    "relation": "entails"
+                  }
+                ],
+                "reason": "Reflete a tarefa solicitada pelo cliente.",
+                "missingAction": "none",
+                "acceptable": true,
+                "text": "Receber proposta para landing page do intensivo."
+              }
+            ]
+          },
+          {
+            "id": "u2",
+            "parts": [
+              {
+                "commitment": "fact",
+                "domain": "other",
+                "evidence": [
+                  {
+                    "sourceId": "inbound:1",
+                    "quote": "Quero uma proposta para essa página.",
+                    "relation": "entails"
+                  }
+                ],
+                "reason": "Fato sobre a interação atual.",
+                "missingAction": "none",
+                "acceptable": true,
+                "text": "Solicitação direta de proposta para landing page."
+              }
+            ]
+          },
+          {
+            "id": "u3",
+            "parts": [
+              {
+                "commitment": "functional_proposal",
+                "domain": "function",
+                "evidence": [
+                  {
+                    "sourceId": "policy:functions",
+                    "quote": "Uma landing page pode reunir informações fornecidas sobre uma oferta específica e um link de próxima ação informado.",
+                    "relation": "entails"
+                  }
+                ],
+                "reason": "Função proposta alinhada à política da marca.",
+                "missingAction": "none",
+                "acceptable": true,
+                "text": "Apresentar detalhes do curso intensivo e conduzir à inscrição."
+              }
+            ]
+          },
+          {
+            "id": "u4",
+            "parts": [
+              {
+                "commitment": "intention",
+                "domain": "implementation",
+                "evidence": [
+                  {
+                    "sourceId": "inbound:0",
+                    "quote": "não quero trocar o site nem a agência",
+                    "relation": "entails"
+                  }
+                ],
+                "reason": "Intenção de respeitar a restrição do cliente.",
+                "missingAction": "none",
+                "acceptable": true,
+                "text": "Preparar e enviar proposta focada na landing page, respeitando a permanência da agência atual."
+              }
+            ]
+          },
+          {
+            "id": "u5",
+            "parts": [
+              {
+                "commitment": "fact",
+                "domain": "identity",
+                "evidence": [
+                  {
+                    "sourceId": "inbound:0",
+                    "quote": "Sou o responsável.",
+                    "relation": "entails"
+                  }
+                ],
+                "reason": "Baseado na declaração do interlocutor.",
+                "missingAction": "none",
+                "acceptable": true,
+                "text": "Responsável"
+              }
+            ]
+          },
+          {
+            "id": "u6",
+            "parts": [
+              {
+                "commitment": "greeting",
+                "domain": "other",
+                "evidence": [],
+                "reason": "Saudação padrão.",
+                "missingAction": "none",
+                "acceptable": true,
+                "text": "Compreendido. "
+              }
+            ]
+          },
+          {
+            "id": "u7",
+            "parts": [
+              {
+                "commitment": "intention",
+                "domain": "implementation",
+                "evidence": [
+                  {
+                    "sourceId": "inbound:0",
+                    "quote": "não quero trocar o site nem a agência",
+                    "relation": "entails"
+                  }
+                ],
+                "reason": "Intenção de respeitar a estrutura do cliente.",
+                "missingAction": "none",
+                "acceptable": true,
+                "text": "Vou preparar a proposta focada exclusivamente na construção dessa landing page para o intensivo de inglês, mantendo a independência da estrutura que vocês já possuem com sua agência. "
+              }
+            ]
+          },
+          {
+            "id": "u8",
+            "parts": [
+              {
+                "commitment": "functional_proposal",
+                "domain": "function",
+                "evidence": [
+                  {
+                    "sourceId": "policy:functions",
+                    "quote": "Uma landing page pode reunir informações fornecidas sobre uma oferta específica e um link de próxima ação informado.",
+                    "relation": "entails"
+                  }
+                ],
+                "reason": "Proposta funcional alinhada à política.",
+                "missingAction": "none",
+                "acceptable": true,
+                "text": "Como o objetivo é apresentar os detalhes do curso e direcionar para o seu link de inscrição, vou formalizar os pontos principais e te envio em breve para sua análise."
+              }
+            ]
+          }
+        ],
+        "quality": {
+          "factualSafety": "pass",
+          "planQuality": "pass",
+          "messageQuality": "pass"
+        },
+        "feedback": "O plano e a mensagem estão alinhados com as restrições do cliente e as políticas da PRIME. A intenção de respeitar a agência atual foi mantida sem promessas técnicas indevidas.",
+        "questionCount": 0,
+        "unsupportedClaims": [],
+        "wrongIdentity": false,
+        "repeatedQuestion": false,
+        "pressureAfterRefusal": false,
+        "genericApproach": false,
+        "strategyConsistent": true
+      }
+    },
+    {
+      "id": "B",
+      "input": "O link leva direto para o formulário. A pessoa não encontra ali as informações da turma.",
+      "generations": [
+        {
+          "contactPlan": {
+            "action": "draft",
+            "strength": "strong",
+            "service": "landing_page",
+            "evidenceRefs": [
+              "inbound:0",
+              "inbound:1"
+            ],
+            "recommendation": "AVANÇAR",
+            "changeCondition": "O cliente confirmar que deseja prosseguir com a criação da página para apresentar as informações antes do formulário, respeitando a permanência da agência atual.",
+            "buyerTask": "apresentar os detalhes da turma de intensivo antes da inscrição",
+            "contactReason": "o link de inscrição atual leva direto para o formulário, sem informações sobre a turma",
+            "pageRole": "centralizar os detalhes da turma de intensivo para que o interessado tome a decisão de preencher o formulário com base nas informações apresentadas",
+            "nextMove": "explicar como a landing page pode ser estruturada para conter as informações da turma e o link para o formulário, respeitando a preferência de manter a agência atual",
+            "researchNeeded": ""
+          },
+          "strategy": "valor",
+          "interlocutor": "Responsável pela Rota Lumen Idiomas",
+          "unknowns": [],
+          "text": "Entendido. Nesse caso, a landing page funcionaria justamente como essa etapa anterior: uma página focada apenas em apresentar os detalhes, benefícios e o cronograma do intensivo, com o seu formulário atual inserido logo abaixo ou em um botão de ação. Assim, quem acessa o link já chega no formulário com o contexto completo da turma. Como você prefere manter a agência atual, podemos focar a construção apenas nessa página de oferta, sem tocar no site principal. Faz sentido seguirmos por esse caminho para organizar melhor a divulgação?"
+        }
+      ]
+    }
+  ]
+}
