@@ -273,3 +273,25 @@ for(const t of replay042.turns)test('Parecer íntegro 46992943873, caminho '+t.i
   }
  }
 });
+
+for(const t of JSON.parse(readFileSync(new URL('./fixtures/m042-final.json',import.meta.url))))test('Última rodada: revisar o candidato real sem o fecho sem base '+t.id,async()=>{
+ let count=0;
+ const r=await createReviewedDraft(conversation(t.input),phone,{manual:true,geminiApiKey:'fake'},async(_,o)=>{
+  let value=t.candidate;
+  if(++count===2){
+   const input=JSON.parse(JSON.parse(o.body).contents[0].parts[0].text);
+   const original=t.review.claimAudit;
+   // Replay the archived per-unit judgments only where literal text and IDs
+   // match. This is not a fresh opinion from the provider about the edit.
+   const kept=original.slice(0,-1);
+   assert.deepEqual(kept.map(u=>[u.id,u.parts.map(p=>p.text).join('').trim()]),input.claimUnits.map(u=>[u.id,u.text.trim()]));
+   value={...t.review,claimAudit:kept.map((u,i)=>({...u,parts:u.parts.map((p,j)=>({...p,text:i===kept.length-1&&j===u.parts.length-1?p.text.trimEnd():p.text}))}))};
+  }
+  assert.ok(count<=2);
+  return {ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(value)}]}}]})};
+ });
+ assert.equal(count,2);
+ assert.equal(r.draft?.status,'PENDING_REVIEW');
+ assert.equal(r.draft.text,claimUnits({text:t.candidate.text}).slice(0,-1).map(u=>u.text).join('').trim());
+ assert.ok(r.draft.generationMeta.omittedClosing);
+});

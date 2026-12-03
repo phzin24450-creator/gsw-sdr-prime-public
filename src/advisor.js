@@ -198,7 +198,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
         throw failure;
       }
     }
-    const text=polishCopy(assessment?assessment.text:raw);
+    let text=polishCopy(assessment?assessment.text:raw);
     const commercialDecision=assessment?{strategy:assessment.strategy,contactPlan:assessment.contactPlan||null,knowledge:assessment.knowledge||null,opportunity:assessment.opportunity||null,focus:assessment.focus?{topic:String(assessment.focus.topic||'').slice(0,180),basis:['confirmed','hypothesis','unknown'].includes(assessment.focus.basis)?assessment.focus.basis:'unknown',relevance:String(assessment.focus.relevance||'').slice(0,300)}:null,interlocutor:String(assessment.interlocutor||'Desconhecido').slice(0,200),evidence:String(assessment.evidence||'').slice(0,300),unknowns:Array.isArray(assessment.unknowns)?assessment.unknowns.slice(0,8).map(x=>String(x).slice(0,150)):[],nextStep:String(assessment.nextStep||'').slice(0,200)}:null;
     if(candidate?.finishReason!=='STOP'||!text||text.length>1000)throw new GenerationError('invalid_response');
     if(commercialDecision?.contactPlan){
@@ -212,6 +212,25 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
     const expected=turnTask(input).recommendation;
     const planMismatch=expected && assessment?.contactPlan?.recommendation && assessment.contactPlan.recommendation!==expected;
     let localFindings=assessment?premiseFindings(claimUnits({...assessment,text}),register):[];
+    // A separate closing sentence can add an unrequested obligation or supplier role.
+    // Remove only that sentence and send the resulting copy through the full reviewer.
+    let omittedClosing=null;
+    if(['presentation_gap','proposal'].includes(task.id) && assessment){
+      const sentences=claimUnits({text});
+      const last=sentences.at(-1);
+      const defects=last && localFindings.filter(f=>f.path==='text' && f.text.trim()===last.text.trim());
+      const prefix=sentences.slice(0,-1).map(u=>u.text).join('').trim();
+      const retainsPurpose=task.id==='proposal'?/preparar (?:a |uma )?proposta/i.test(prefix):
+        /(?:antes|antes de seguir)[^.!?]{0,50}(?:inscriç|formulário)/iu.test(prefix);
+      const closing=last?.text.trim()||'';
+      const independentClosing=/^(?:assim que eu (?:concluir|finalizar)|dessa forma, voc[eê] mant[eé]m o (?:processo|fluxo) de inscriç)/iu.test(closing);
+      if(independentClosing && retainsPurpose && defects?.some(f=>['unsupported_supplier_role','unauthorized_delivery'].includes(f.code)) &&
+         !/^(?:se|desde que|somente|exceto|mas|porém|a menos|isso depende)\b/iu.test(last.text.trim())){
+        omittedClosing={text:last.text.trim(),reason:defects[0].reason};
+        text=prefix;
+        localFindings=premiseFindings(claimUnits({...assessment,text}),register);
+      }
+    }
     const noteCorrections=localFindings.filter(f=>f.path==='contactPlan.changeCondition');
     if(noteCorrections.length && task.id==='proposal'){
       // Replace the private recommendation before reviewing the final pair.
@@ -252,7 +271,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
       noteCorrections.push(semantic.noteCorrection);
       commercialDecision.contactPlan.changeCondition='Confirmar os detalhes de implementação antes de fechar o escopo.';
     }
-    return {text,provider:'gemini',generationMeta:{provider:'gemini',model,status:'success',...(noteCorrections.length?{noteCorrections}:{}),durationMs:Date.now()-started,qualityReview:semantic?'gemini_semantic_and_local':'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
+    return {text,provider:'gemini',generationMeta:{provider:'gemini',model,status:'success',...(omittedClosing?{omittedClosing}:{}),...(noteCorrections.length?{noteCorrections}:{}),durationMs:Date.now()-started,qualityReview:semantic?'gemini_semantic_and_local':'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
   }catch(error){const failure=error instanceof GenerationError?error:new GenerationError(error.name==='AbortError'?'timeout':'network_error');failure.stage??=stage;failure.telemetry=trace;throw failure}
 }
 

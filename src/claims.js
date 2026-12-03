@@ -106,6 +106,12 @@ export function premiseFindings(units,register) {
   const guarantee=technicalPromise(u.text);
   if(guarantee)
    finding('unverified_supplier_compatibility','A preferência por manter o fornecedor não comprova viabilidade técnica. Preserve a preferência e deixe a implementação para confirmação.',guarantee);
+  if(/\b(?:assim que|quando) eu (?:concluir|finalizar)[^.!?]*, (?:apresento|apresentarei|envio)\b/.test(text))
+   finding('unauthorized_delivery','Apresentar a proposta após a preparação é um compromisso adicional. Deixe a apresentação sob decisão do proprietário.');
+  if(/\b(?:processo|fluxo) de inscricao [^.!?]{0,40}com (?:sua|a) agencia/.test(text) && !sources.some(s=>normalized(s.text).includes(text.trim())))
+   finding('unsupported_supplier_role','O cliente informou um formulário, sem atribuir a operação da inscrição à agência.');
+  if(/\bgarante que [^.!?]{0,70}(?:decisao|clareza|compreen)/.test(text))
+   finding('unsupported_outcome','Disponibilizar informações não garante clareza na decisão de quem se inscreve.');
   if(/\b(?:te |lhe |vou (?:te )?|vamos )(?:envio|enviar|entregar|mando|mandar)\b|\b(?:enviarei|entregaremos)\b/.test(text) && !/\b(?:se|quando) (?:pedro|o proprietario) (?:autorizar|aprovar)\b/.test(text))
    finding('unauthorized_delivery','O pedido de proposta permite prepará-la. Assumir seu envio ou entrega depende de autorização do proprietário.');
   if(/\b(?:o escopo (?:ja )?(?:esta|foi) (?:totalmente |inteiramente )?(?:fechado|definido)|todos os detalhes (?:ja )?estao definidos)\b/.test(text)
@@ -196,7 +202,9 @@ export function auditClaims(units,checks,register) {
   const functionalProposal=check.commitment==='functional_proposal'&&check.domain==='function';
   const pureQuestion=check.commitment==='question'&&check.classification==='non_assertive';
   const intention=check.commitment==='intention'&&check.classification==='non_assertive';
-  if((intention||functionalProposal) && ((check.domain==='implementation' && /,\s*(?:mantendo|assegurando|garantindo|preservando)\b/.test(normalized(unit.text))) || /\be (?:te|lhe) (?:envio|entrego)\b/.test(normalized(unit.text)))){
+  const preservingRoute=unit.path==='contactPlan.nextMove' && /, mantendo o fluxo de inscricao (?:atual|que voces ja utilizam)[.]?$/.test(normalized(unit.text.trim())) &&
+   register.some(s=>s.kind==='client_statement' && /formulario|link de inscricao/.test(normalized(s.text)));
+  if(!preservingRoute && (intention||functionalProposal) && ((check.domain==='implementation' && /,\s*(?:mantendo|assegurando|garantindo|preservando)\b/.test(normalized(unit.text))) || /\be (?:te|lhe) (?:envio|entrego)\b/.test(normalized(unit.text)))){
    issue('mixed_commitment',unit,'Separe a ação pretendida de sua condição ou compromisso adicional e audite cada trecho com a fonte correspondente.');
   }
   // Legacy evidence has no commitment; retain its historical interpretation only.
