@@ -295,3 +295,13 @@ for(const t of JSON.parse(readFileSync(new URL('./fixtures/m042-final.json',impo
  assert.equal(r.draft.text,claimUnits({text:t.candidate.text}).slice(0,-1).map(u=>u.text).join('').trim());
  assert.ok(r.draft.generationMeta.omittedClosing);
 });
+
+test('47102301314: promessa de envio e serviço atribuído à agência são alegações separadas',()=>{
+ const text='Perfeito. Vou preparar uma proposta focada na sua landing page para o intensivo de inglês, mantendo a estrutura e agência que vocês já utilizam para o site principal. Vou estruturar o material com base na apresentação dos detalhes do curso e no direcionamento para a inscrição. Envio em breve para sua análise.';
+ const found=premiseFindings(claimUnits({text}),sourceRegister);
+ assert.ok(found.some(f=>f.code==='unauthorized_delivery'&&f.text==='Envio em breve para sua análise.'));
+ assert.ok(found.some(f=>f.code==='unsupported_supplier_role'));
+ const confirmed=[...sourceRegister,{kind:'client_statement',text:'A agência que vocês já utilizam para o site principal.'}];
+ assert.ok(!premiseFindings(claimUnits({text}),confirmed).some(f=>f.code==='unsupported_supplier_role'));
+ assert.deepEqual(premiseFindings(claimUnits({text:'Vou considerar o pedido de manter o site e a agência.'}),sourceRegister),[]);
+});

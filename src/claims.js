@@ -112,13 +112,16 @@ export function premiseFindings(units,register) {
    finding('unsupported_supplier_role','O cliente informou um formulário, sem atribuir a operação da inscrição à agência.');
   if(/\bgarante que [^.!?]{0,70}(?:decisao|clareza|compreen)/.test(text))
    finding('unsupported_outcome','Disponibilizar informações não garante clareza na decisão de quem se inscreve.');
-  if(/\b(?:te |lhe |vou (?:te )?|vamos )(?:envio|enviar|entregar|mando|mandar)\b|\b(?:enviarei|entregaremos)\b/.test(text) && !/\b(?:se|quando) (?:pedro|o proprietario) (?:autorizar|aprovar)\b/.test(text))
+  if(/^(?:envio|mando) (?:em breve|hoje|amanha|para (?:sua|voce))\b|\b(?:te |lhe |vou (?:te )?|vamos )(?:envio|enviar|entregar|mando|mandar)\b|\b(?:enviarei|entregaremos)\b/.test(text) && !/\b(?:se|quando) (?:pedro|o proprietario) (?:autorizar|aprovar)\b/.test(text))
    finding('unauthorized_delivery','O pedido de proposta permite prepará-la. Assumir seu envio ou entrega depende de autorização do proprietário.');
   if(/\b(?:o escopo (?:ja )?(?:esta|foi) (?:totalmente |inteiramente )?(?:fechado|definido)|todos os detalhes (?:ja )?estao definidos)\b/.test(text)
     && !sources.some(s=>s.kind==='operator_record' && normalized(s.text).trim()===text.trim()))
    finding('unconfirmed_scope','O pedido de proposta não confirma que todos os detalhes do escopo já estão definidos.');
   if(/\b(?:chega|chegara|chegaria) (?:ao|no) formulario com (?:o )?contexto completo\b/.test(text))
    finding('unsupported_outcome','Disponibilizar a informação não garante compreensão completa antes da inscrição.');
+  const assignment=text.match(/\bagencia que voces (?:ja )?(?:utilizam|contrataram) para (?:o |a )?[^,.;!?]+/);
+  if(assignment && !sources.some(source=>normalized(source.text).includes(assignment[0])))
+   finding('unsupported_supplier_role','A existência de uma agência não estabelece para qual serviço ela foi contratada.');
   const role = text.match(/\b(agencia|fornecedor) (?:que )?(gerencia|administra|cuida d[aeo]|e responsavel p(?:or|el[ao])) ([^,.;!?]+)/);
   if (role && !text.trimEnd().endsWith('?')) {
    const predicate = role[2]+' '+role[3].trim();
