@@ -113,7 +113,20 @@ async function semanticReview({assessment,prompt,apiKey,model,fetcher,trace,time
  },{fetcher,trace,stage:'semantic_review',timeoutMs});
  let verdict;try{const candidate=data.candidates?.[0];if(data.promptFeedback?.blockReason||candidate?.finishReason!=='STOP')throw Error();verdict=JSON.parse(candidate.content.parts.filter(p=>!p.thought).map(p=>p.text||'').join(''));}catch{throw new GenerationError('invalid_response')}
  if((!Number.isInteger(verdict.questionCount)||verdict.questionCount<0)||!Array.isArray(verdict.unsupportedClaims)||['wrongIdentity','repeatedQuestion','pressureAfterRefusal','genericApproach','strategyConsistent'].some(k=>typeof verdict[k]!=='boolean'))throw new GenerationError('invalid_response');
- const audited=auditClaims(units,decodeClaimAudit(verdict.claimAudit),input.evidenceRegister);
+ const checks=decodeClaimAudit(verdict.claimAudit);
+ let audited=auditClaims(units,checks,input.evidenceRegister);
+ const note=units.find(u=>u.path==='contactPlan.changeCondition');
+ let noteCorrection=null;
+ // Remove only a rejected private note. Re-audit every surviving unit, with
+ // its original ID, so shared issue codes cannot conceal an error in the copy.
+ if(note && Array.isArray(checks) && audited.findings?.some(f=>f.path===note.path) &&
+    ['proposal','presentation_gap'].includes(turnTask(input).id)){
+  const remaining=auditClaims(units.filter(u=>u!==note),checks.filter(c=>c?.id!==note.id),input.evidenceRegister);
+  if(remaining.issues.length===0 && audited.issues.every(code=>audited.findings.some(f=>f.path===note.path && f.code===code))){
+   noteCorrection={path:note.path,text:note.text,reason:audited.findings.filter(f=>f.path===note.path).map(f=>f.reason).join(' ')};
+   audited=remaining;
+  }
+ }
  const issues=[...audited.issues,...taskIssues(turnTask(input),assessment.text,assessment.unknowns)];
  if(!verdict.quality||['factualSafety','planQuality','messageQuality'].some(k=>!['pass','revise'].includes(verdict.quality[k])))issues.push('incomplete_quality_review');
  else for(const k of ['factualSafety','planQuality','messageQuality'])if(verdict.quality[k]==='revise')issues.push(k);
@@ -133,7 +146,7 @@ async function semanticReview({assessment,prompt,apiKey,model,fetcher,trace,time
  for(const [key,code] of [['wrongIdentity','wrong_interlocutor_name'],['repeatedQuestion','repeated_question'],['pressureAfterRefusal','pressure_after_refusal'],['genericApproach','generic_approach']])if(verdict[key])issues.push(code);
  if(!verdict.strategyConsistent)issues.push('inconsistent_strategy');
  if(issues.length&&(verdict.unsupportedClaims.length||Object.values(verdict.quality||{}).includes('revise')))audited.findings.push({code:'semantic_criticism',text:verdict.unsupportedClaims.join('; ')||null,reason:minimize(String(verdict.feedback||''),700)});
- return {issues:[...new Set(issues)],claimLedger:audited.ledger,quality:verdict.quality,messageSegments:audited.ledger.filter(x=>x.path==='text').map(x=>({text:x.text,assessment:x.reason,acceptable:x.acceptable})),factChecks:verdict.factChecks||[],questionCount:verdict.questionCount,repairFindings:repairFindings({...audited,issues}),feedback:issues.length?'Revisão reprovada: use os achados específicos, não o elogio do parecer.':minimize(String(verdict.feedback||''),700),reviewerFeedback:minimize(String(verdict.feedback||''),700)};
+ return {noteCorrection,issues:[...new Set(issues)],claimLedger:audited.ledger,quality:verdict.quality,messageSegments:audited.ledger.filter(x=>x.path==='text').map(x=>({text:x.text,assessment:x.reason,acceptable:x.acceptable})),factChecks:verdict.factChecks||[],questionCount:verdict.questionCount,repairFindings:repairFindings({...audited,issues}),feedback:issues.length?'Revisão reprovada: use os achados específicos, não o elogio do parecer.':minimize(String(verdict.feedback||''),700),reviewerFeedback:minimize(String(verdict.feedback||''),700)};
 }
 // API oficial do Google; chave somente em cabeçalho servidor-servidor.
 export async function requestModelDraft(conversation, decision, config = {}, fetcher = fetch) {
@@ -235,7 +248,11 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
       if (!config.qualityRetry && apiRequests<=2) return requestModelDraft(conversation,decision,{...config,qualityRetry:issue,qualityDraft:text,qualityFeedback:findings.length?JSON.stringify(findings):semantic?.feedback,qualityFindings:findings,callsBefore:apiRequests},fetcher);
       const failure=new GenerationError('quality_block'); failure.qualityIssues=issue.split(','); failure.repairFindings=findings; throw failure;
     }
-    return {text,provider:'gemini',generationMeta:{provider:'gemini',model,status:'success',...(noteCorrections.length&&task.id==='proposal'?{noteCorrections}:{}),durationMs:Date.now()-started,qualityReview:semantic?'gemini_semantic_and_local':'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
+    if(semantic?.noteCorrection){
+      noteCorrections.push(semantic.noteCorrection);
+      commercialDecision.contactPlan.changeCondition='Confirmar os detalhes de implementação antes de fechar o escopo.';
+    }
+    return {text,provider:'gemini',generationMeta:{provider:'gemini',model,status:'success',...(noteCorrections.length?{noteCorrections}:{}),durationMs:Date.now()-started,qualityReview:semantic?'gemini_semantic_and_local':'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
   }catch(error){const failure=error instanceof GenerationError?error:new GenerationError(error.name==='AbortError'?'timeout':'network_error');failure.stage??=stage;failure.telemetry=trace;throw failure}
 }
 

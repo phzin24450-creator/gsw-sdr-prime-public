@@ -247,3 +247,29 @@ test('Reparo de B com HTTP 503 fica pendente e identificado como falha de transp
  assert.equal(result.draft.generationMeta.qualityReview,undefined);
  assert.notEqual(result.draft.text,form.generations[0].text);
 });
+
+const replay042=JSON.parse(readFileSync(new URL('./fixtures/m042-replay.json',import.meta.url)));
+for(const t of replay042.turns)test('Parecer íntegro 46992943873, caminho '+t.id,async()=>{
+ const calls=[t.candidate,t.review];
+ const res=await createReviewedDraft(conversation(t.input),phone,{manual:true,geminiApiKey:'fake'},async()=>{
+  const value=calls.shift();
+  if(!value)return {ok:false,status:503};
+  return {ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(value)}]}}]})};
+ });
+ if(t.id==='C'){
+  assert.equal(res.draft?.text,t.candidate.text);
+  assert.equal(res.draft.status,'PENDING_REVIEW');
+  assert.doesNotMatch(res.draft.generationMeta.commercialDecision.contactPlan.changeCondition,/gestão do site/);
+  assert.ok(res.draft.generationMeta.noteCorrections.length);
+ }else{
+  assert.notEqual(res.draft?.text,t.candidate.text);
+  const {auditClaims}=await import('../src/claims.js');
+  const register=[...sourceRegister,{id:'policy:portfolio',kind:'policy',text:'A PRIME oferece exclusivamente sites profissionais e landing pages.'}];
+  for(const id of ['u0','u7','u9']){
+   const unit=claimUnits(t.candidate).find(u=>u.id===id);
+   const result=auditClaims([unit],[t.review.claimAudit.find(c=>c.id===id)],register);
+   if(id==='u9')assert.ok(result.issues.includes('claim_not_entailed'));
+   else assert.deepEqual(result.issues,[]);
+  }
+ }
+});
