@@ -305,3 +305,30 @@ test('47102301314: promessa de envio e serviço atribuído à agência são aleg
  assert.ok(!premiseFindings(claimUnits({text}),confirmed).some(f=>f.code==='unsupported_supplier_role'));
  assert.deepEqual(premiseFindings(claimUnits({text:'Vou considerar o pedido de manter o site e a agência.'}),sourceRegister),[]);
 });
+
+const repairedProposal=JSON.parse(readFileSync(new URL('./fixtures/proposta-47576134321.json',import.meta.url)));
+test('47576134321: auditoria da nota não encobre garantia na mensagem ao cliente',async()=>{
+ const rejected=[];
+ const result=await createReviewedDraft(conversation(proposal.input),phone,{manual:true,geminiApiKey:'fake',onQualityRejection:r=>rejected.push(r)},async()=>Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(repairedProposal)}]}}]}));
+ assert.equal(result.created,false);
+ assert.ok(rejected.length);
+ for(const r of rejected)assert.ok(r.repairFindings.some(f=>f.path==='text' && f.text.includes('autonomia')));
+});
+test('47576134321: corrige próximo passo privado e submete texto comercial preservado ao revisor',async()=>{
+ const good={...repairedProposal,text:proposalReply};
+ let calls=0;
+ const result=await createReviewedDraft(conversation(proposal.input),phone,{manual:true,geminiApiKey:'fake'},async(_,options)=>{
+  let output=good;
+  if(++calls===2){
+   const input=JSON.parse(JSON.parse(options.body).contents[0].parts[0].text);
+   assert.equal(input.draft.text,good.text);
+   assert.doesNotMatch(input.decision.contactPlan.nextMove,/sem interferir/);
+   output={...fixture.review,...transportAudit(options)};
+  }
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(output)}]}}]});
+ });
+ assert.equal(calls,2);
+ assert.equal(result.draft?.status,'PENDING_REVIEW');
+ assert.equal(result.draft.text,good.text);
+ assert.ok(result.draft.generationMeta.noteCorrections.some(f=>f.path==='contactPlan.nextMove'));
+});

@@ -83,7 +83,7 @@ const normalized = text => String(text).normalize('NFD').replace(/[\u0300-\u036f
 // implementation feasibility. Evaluate the clause that asserts the outcome.
 export function technicalPromise(value) {
  const clauses=normalized(value).split(/[.!?;]|\b(?:mas|porem|portanto|assim)\b/);
- const guarantee=/sem (?:(?:precisar|necessidade de) )?(?:interferir|alterar|mexer|tocar)|(?:funciona|funcionaria|construida).{0,25}independente|projeto isolado|formato independente|(?:mantendo|preservando|garantindo|assegurando) (?:a )?independencia|(?:site|agencia|estrutura) (?:atual )?(?:fica|continua|permanece)(?:ra)? (?:intact[oa]|inalterad[oa])|nao (?:havera|exigira) (?:mudancas|alteracoes)/;
+ const guarantee=/sem (?:(?:precisar|necessidade de) )?(?:interferir|alterar|mexer|tocar)|(?:funciona|funcionaria|construida).{0,25}independente|projeto isolado|formato independente|(?:mantendo|preservando|garantindo|assegurando) (?:a )?(?:independencia|autonomia (?:da|do) (?:sua |seu |atual )?(?:agencia|fornecedor))|(?:site|agencia|estrutura) (?:atual )?(?:fica|continua|permanece)(?:ra)? (?:intact[oa]|inalterad[oa])|nao (?:havera|exigira) (?:mudancas|alteracoes)/;
  for(const clause of clauses){
   const match=guarantee.exec(clause);
   if(!match)continue;

@@ -158,6 +158,9 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
   if (!apiKey) throw new GenerationError('missing_key');
   if (model!==GEMINI_MODEL) throw new GenerationError('invalid_model');
   if(config.qualityRetry) prompt.system += '\nA tentativa anterior falhou na revisão ('+config.qualityRetry+'). Gere um texto novo corrigindo esse aspecto, sem adicionar fatos.';
+  if(config.qualityRetry && turnTask(input).id==='proposal'){
+    prompt.system += '\nNo reparo da proposta, preserve o objetivo e as frases sustentadas do rascunho. Remova o compromisso rejeitado. Só acrescente uma pergunta se a resposta impedir a preparação inicial. Confira separadamente a mensagem ao cliente e o próximo passo privado.';
+  }
   const explanationRepair=config.qualityRetry?.split(',').includes('multiple_questions');
   if(explanationRepair) prompt.system += '\nREPARO: volte à decisão comercial. Escolha uma única informação que realmente mudaria o próximo passo. Pode fazer uma pergunta sobre ela, OU apenas explicar o assunto se o cliente não puder responder. Não acumule diagnóstico e encaminhamento. Alternativas sobre a mesma informação são válidas. Não transforme a mensagem em monólogo genérico para escapar da revisão.';
   if(config.qualityRetry) prompt.system += '\n'+turnTask(input).instruction;
@@ -170,7 +173,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
     let data;
     try {data=await modelJSON(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
       method:'POST',headers:{'x-goog-api-key':apiKey,'content-type':'application/json'},
-      body:JSON.stringify({systemInstruction:{parts:[{text:prompt.system}]},contents:[{role:'user',parts:[{text:prompt.input}]}],generationConfig:{temperature:0.6,maxOutputTokens:4096,thinkingConfig:{thinkingLevel:'MEDIUM'},responseMimeType:'application/json',responseSchema:{...COMMERCIAL_SCHEMA,properties:{...COMMERCIAL_SCHEMA.properties,text:{...COMMERCIAL_SCHEMA.properties.text,description:turnTask(input).instruction},contactPlan:{...COMMERCIAL_SCHEMA.properties.contactPlan,properties:{...COMMERCIAL_SCHEMA.properties.contactPlan.properties,contactReason:{type:'STRING',description:'Somente o detalhe observado ou a fala do cliente que motivou este turno. Sem inferir canal principal, dificuldade, exclusividade, efeitos ou independência técnica.'},nextMove:{type:'STRING',description:turnTask(input).instruction},pageRole:{type:'STRING',description:'Uma função de apresentação do conteúdo confirmado. Não declarar conteúdo extra ou condição técnica.'}}}}}}})
+      body:JSON.stringify({systemInstruction:{parts:[{text:prompt.system}]},contents:[{role:'user',parts:[{text:prompt.input}]}],generationConfig:{temperature:0.6,maxOutputTokens:4096,thinkingConfig:{thinkingLevel:'MEDIUM'},responseMimeType:'application/json',responseSchema:{...COMMERCIAL_SCHEMA,properties:{...COMMERCIAL_SCHEMA.properties,text:{...COMMERCIAL_SCHEMA.properties.text,description:turnTask(input).instruction},contactPlan:{...COMMERCIAL_SCHEMA.properties.contactPlan,properties:{...COMMERCIAL_SCHEMA.properties.contactPlan.properties,contactReason:{type:'STRING',description:'Somente o detalhe observado ou a fala do cliente que motivou este turno. Sem inferir canal principal, dificuldade, exclusividade, efeitos ou independência técnica.'},nextMove:{type:'STRING',description:turnTask(input).id==='proposal'?'Ação interna do proprietário para preparar a proposta solicitada. Registre apenas o passo sob seu controle.':turnTask(input).instruction},pageRole:{type:'STRING',description:'Uma função de apresentação do conteúdo confirmado. Não declarar conteúdo extra ou condição técnica.'}}}}}}})
     },{fetcher,trace,stage:'generation',timeoutMs:config.timeoutMs});
     }catch(error){
       if([500,502,503,504].includes(error.httpStatus)&&!config.transientRetry&&!config.qualityRetry)
@@ -231,12 +234,18 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
         localFindings=premiseFindings(claimUnits({...assessment,text}),register);
       }
     }
-    const noteCorrections=localFindings.filter(f=>f.path==='contactPlan.changeCondition');
-    if(noteCorrections.length && task.id==='proposal'){
-      // Replace the private recommendation before reviewing the final pair.
-      // Other defects, including those in the client copy, still require repair.
-      assessment.contactPlan.changeCondition='Confirmar com o proprietário os detalhes de implementação antes de fechar o escopo.';
-      localFindings=localFindings.filter(f=>f.path!=='contactPlan.changeCondition');
+    const noteCorrections=[];
+    if(task.id==='proposal'){
+      for(const finding of localFindings){
+        if(finding.path==='contactPlan.changeCondition'){
+          assessment.contactPlan.changeCondition='Confirmar com o proprietário os detalhes de implementação antes de fechar o escopo.';
+          noteCorrections.push(finding);
+        }else if(finding.path==='contactPlan.nextMove' && finding.code==='unverified_supplier_compatibility'){
+          assessment.contactPlan.nextMove='Preparar a proposta solicitada e confirmar os requisitos técnicos antes de assumir compromissos.';
+          noteCorrections.push(finding);
+        }
+      }
+      if(noteCorrections.length)localFindings=premiseFindings(claimUnits({...assessment,text}),register);
     }
     if(task.id==='proposal'){
       for(const unit of claimUnits({...assessment,text})){

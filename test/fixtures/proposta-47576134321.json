@@ -1,0 +1,22 @@
+{
+  "contactPlan": {
+    "action": "draft",
+    "strength": "strong",
+    "service": "landing_page",
+    "evidenceRefs": [
+      "inbound:0",
+      "inbound:1"
+    ],
+    "recommendation": "AVANÇAR",
+    "changeCondition": "O proprietário deve confirmar a disponibilidade de preparar a proposta com base no escopo de landing page para o intensivo, respeitando a permanência da agência atual.",
+    "buyerTask": "Obter proposta para uma landing page focada no intensivo de inglês.",
+    "contactReason": "O cliente solicitou uma proposta para a landing page após esclarecer que deseja manter a agência e o site existentes.",
+    "pageRole": "Apresentar os detalhes da turma de intensivo em um único local, antecedendo a inscrição.",
+    "nextMove": "Preparar a proposta considerando a landing page como um complemento à estrutura atual da agência, sem interferir na gestão do site existente.",
+    "researchNeeded": ""
+  },
+  "strategy": "retomada",
+  "interlocutor": "Responsável pela Rota Lumen Idiomas",
+  "unknowns": [],
+  "text": "Compreendido. Vou estruturar a proposta para a sua landing page focada no intensivo de inglês, mantendo a autonomia da sua agência atual conforme você solicitou. Vou preparar o escopo para apresentarmos os detalhes dessa turma específica e o caminho para inscrição. Faltaria definir algum prazo específico para o início da divulgação ou algum detalhe técnico que sua agência precise que eu considere nesta proposta?"
+}
