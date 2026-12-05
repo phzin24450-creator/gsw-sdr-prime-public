@@ -1,0 +1,44 @@
+{
+  "candidate": {
+    "contactPlan": {
+      "action": "draft",
+      "strength": "strong",
+      "service": "landing_page",
+      "evidenceRefs": [
+        "inbound:0",
+        "inbound:1"
+      ],
+      "recommendation": "AVANÇAR",
+      "changeCondition": "Nenhuma; o pedido de proposta é claro e o escopo de manter a agência atual está definido.",
+      "buyerTask": "Obter proposta para uma landing page focada no intensivo de inglês.",
+      "contactReason": "Cliente solicitou proposta para landing page de intensivo, mantendo a agência e o site atuais.",
+      "pageRole": "Apresentar os detalhes da turma de intensivo de inglês antes da ação de inscrição.",
+      "nextMove": "Elaborar proposta comercial considerando a integração com o site atual e a preferência por manter a agência.",
+      "researchNeeded": ""
+    },
+    "strategy": "retomada",
+    "interlocutor": "Responsável",
+    "unknowns": [],
+    "text": "Compreendido. Vou preparar a proposta para a landing page do seu intensivo, respeitando a sua preferência de manter a agência e a estrutura que vocês já possuem. Avaliarei como a página pode apresentar os detalhes da turma e direcionar a inscrição, mantendo a compatibilidade com o que já utilizam."
+  },
+  "u8": {
+    "id": "u8",
+    "parts": [
+      {
+        "commitment": "functional_proposal",
+        "domain": "function",
+        "evidence": [
+          {
+            "sourceId": "policy:functions",
+            "quote": "Uma landing page pode reunir informações fornecidas sobre uma oferta específica e um link de próxima ação informado.",
+            "relation": "entails"
+          }
+        ],
+        "reason": "A proposta de valor da página é consistente com a política de funções.",
+        "missingAction": "none",
+        "acceptable": true,
+        "text": "Avaliarei como a página pode apresentar os detalhes da turma e direcionar a inscrição, mantendo a compatibilidade com o que já utilizam."
+      }
+    ]
+  }
+}

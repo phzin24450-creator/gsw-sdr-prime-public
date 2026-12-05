@@ -234,6 +234,23 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
         localFindings=premiseFindings(claimUnits({...assessment,text}),register);
       }
     }
+    // A bounded edit for a detachable closing assurance. The full edited draft
+    // and its internal plan still go through the semantic reviewer.
+    let omittedCompatibility=null;
+    if(task.id==='proposal' && assessment?.contactPlan){
+      const last=claimUnits({text}).at(-1)?.text;
+      if(last && /^,\s*(?:mantendo|preservando|assegurando|garantindo) (?:a )?compatibilidade com (?:o que (?:vocês )?já (?:utilizam|usam)|(?:o |a )(?:site|estrutura|plataforma|sistema) atual)\.\s*$/iu.test(last) &&
+         !register.some(s=>['operator_record','provided_verified_observation'].includes(s.kind) && /compat[ií]vel|compatibilidade/iu.test(s.text))){
+        omittedCompatibility={text:last,reason:'Compatibilidade com a estrutura atual depende de verificação técnica.'};
+        text=text.slice(0,-last.length).trimEnd()+'.';
+        const pending='Compatibilidade técnica com a estrutura atual a verificar.';
+        if(!Array.isArray(assessment.unknowns))assessment.unknowns=[];
+        if(!assessment.unknowns.some(u=>/compatibilidade/i.test(u)))assessment.unknowns.push(pending);
+        commercialDecision.unknowns=assessment.unknowns;
+        assessment.contactPlan.changeCondition=pending;
+        localFindings=premiseFindings(claimUnits({...assessment,text}),register);
+      }
+    }
     const noteCorrections=[];
     if(task.id==='proposal'){
       for(const finding of localFindings){
@@ -280,7 +297,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
       noteCorrections.push(semantic.noteCorrection);
       commercialDecision.contactPlan.changeCondition='Confirmar os detalhes de implementação antes de fechar o escopo.';
     }
-    return {text,provider:'gemini',generationMeta:{provider:'gemini',model,status:'success',...(omittedClosing?{omittedClosing}:{}),...(noteCorrections.length?{noteCorrections}:{}),durationMs:Date.now()-started,qualityReview:semantic?'gemini_semantic_and_local':'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
+    return {text,provider:'gemini',generationMeta:{provider:'gemini',model,status:'success',...(omittedCompatibility?{omittedCompatibility}:{}),...(omittedClosing?{omittedClosing}:{}),...(noteCorrections.length?{noteCorrections}:{}),durationMs:Date.now()-started,qualityReview:semantic?'gemini_semantic_and_local':'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
   }catch(error){const failure=error instanceof GenerationError?error:new GenerationError(error.name==='AbortError'?'timeout':'network_error');failure.stage??=stage;failure.telemetry=trace;throw failure}
 }
 

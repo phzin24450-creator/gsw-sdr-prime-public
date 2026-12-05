@@ -332,3 +332,40 @@ test('47576134321: corrige próximo passo privado e submete texto comercial pres
  assert.equal(result.draft.text,good.text);
  assert.ok(result.draft.generationMeta.noteCorrections.some(f=>f.path==='contactPlan.nextMove'));
 });
+
+const u8Replay=JSON.parse(readFileSync(new URL('./fixtures/proposta-u8-47577699902.json',import.meta.url)));
+test('47577699902: função e compatibilidade não compartilham prova e preservam o literal',async()=>{
+ const {auditClaims}=await import('../src/claims.js');
+ const check=u8Replay.u8;
+ const original=check.parts[0].text;
+ const units=claimUnits({text:original});
+ assert.equal(units.length,2);
+ assert.equal(units.map(u=>u.text).join(''),original);
+ const ref=check.parts[0].evidence[0];
+ const register=[{id:ref.sourceId,kind:'policy',text:ref.quote}];
+ const verdict=auditClaims([{id:check.id,path:'text',text:original}],[check],register);
+ assert.ok(verdict.issues.includes('mixed_commitment'));
+ const suffix=units[1];
+ assert.ok(auditClaims([suffix],[{...check.parts[0],id:suffix.id}],register).issues.includes('unverified_supplier_compatibility'));
+ const conditional='Se a avaliação confirmar a viabilidade, podemos seguir mantendo a compatibilidade em análise.';
+ assert.equal(claimUnits({text:conditional})[0].text,conditional);
+});
+test('47577699902: remove só a garantia e reavalia proposta e lacuna antes da revisão humana',async()=>{
+ const candidate=u8Replay.candidate;
+ const expected=candidate.text.slice(0,candidate.text.lastIndexOf(', mantendo a compatibilidade'))+'.';
+ let calls=0;
+ const res=await createReviewedDraft(conversation(proposal.input),phone,{manual:true,geminiApiKey:'fake'},async(_,o)=>{
+  let output=candidate;
+  if(++calls===2){
+   const input=JSON.parse(JSON.parse(o.body).contents[0].parts[0].text);
+   assert.equal(input.draft.text,expected);
+   assert.match(input.decision.unknowns.join(' '),/Compatibilidade técnica/);
+   output={...fixture.review,...transportAudit(o)};
+  }
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(output)}]}}]});
+ });
+ assert.equal(calls,2);
+ assert.equal(res.draft?.text,expected);
+ assert.equal(res.draft.status,'PENDING_REVIEW');
+ assert.match(res.draft.generationMeta.omittedCompatibility.text,/mantendo a compatibilidade/);
+});

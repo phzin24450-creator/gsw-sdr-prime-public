@@ -18,6 +18,12 @@ export function claimRole(path,text) {
  if(path==='text'&&/^(compreendo|olá|oi|bom dia|boa tarde|boa noite)[.!\s]*$/iu.test(text.trim()))return 'greeting';
  return 'assertion';
 }
+// Keep the comma with the dependent clause so joining the units restores the original.
+const compatibilityBoundary=/(?=,\s*(?:mantendo|preservando|garantindo|assegurando)\s+(?:a\s+)?compatibilidade\b)/iu;
+function compatibilityParts(text){
+ if(/[?]|\b(?:se|caso|desde que|sob condiç[ãa]o)\b/iu.test(text))return [text];
+ return text.split(compatibilityBoundary);
+}
 export function claimUnits(assessment) {
  const units=[];
  const add=(path,value)=>{
@@ -25,7 +31,7 @@ export function claimUnits(assessment) {
    // Preserve every character. No rephrasing, ellipsis or reviewer-selected subset.
    const parts=path==='text'?(value.match(/[^.!?\n]+(?:[.!?]+|\n+|$)\s*/gu)||[value]):[value];
    if(parts.join('')!==value) { units.push({id:`u${units.length}`,path,text:value});return; }
-   for(const text of parts)units.push({id:`u${units.length}`,path,text});
+   for(const text of parts.flatMap(compatibilityParts))units.push({id:`u${units.length}`,path,text});
   } else if(Array.isArray(value))value.forEach((v,i)=>add(`${path}.${i}`,v));
   else if(value&&typeof value==='object')for(const [k,v]of Object.entries(value)){
    if(!['evidenceRefs','recommendation','action','strength','service','basis','status'].includes(k))add(`${path}.${k}`,v);
@@ -221,6 +227,16 @@ export function auditClaims(units,checks,register) {
    if(!valid)issues.push('invalid_claim_evidence');
    return {valid,scope:source?evidenceScope(source):[],relation:ref.relation};
   });
+  if(compatibilityParts(unit.text).length>1){
+   issue('mixed_commitment',unit,'Avalie a função da página e a alegação de compatibilidade em partes independentes.');
+  }
+  if(/^\s*,?\s*(?:mantendo|preservando|garantindo|assegurando)\s+(?:a\s+)?compatibilidade\b/iu.test(unit.text)){
+   const verified=check.domain==='implementation' && bases.some((b,i)=>b.valid && b.relation==='entails' &&
+    ['operator_record','provided_verified_observation'].includes(register.find(s=>s.id===check.evidence[i].sourceId)?.kind) &&
+    /compat[ií]vel|compatibilidade/iu.test(check.evidence[i].quote) &&
+    !/\b(?:se|caso|verificar|avaliar|pendente|n[aã]o)\b/iu.test(check.evidence[i].quote));
+   if(!verified)issue('unverified_supplier_compatibility',unit,'A função de apresentar a turma não comprova compatibilidade técnica. Remova essa garantia ou registre a verificação pendente.');
+  }
   const supplierAttribution=/\b(?:agencia|fornecedor) (?:que )?(?:gerencia|administra|cuida|e responsavel)\b/.test(normalized(unit.text));
   if (supplierAttribution && check.commitment!=='question' && !bases.some(b=>b.valid && b.scope.includes('relationship') && b.relation==='entails')) {
    issue('supplier_claim_needs_declaration',unit,'Separe a atribuição ao fornecedor. Cite uma declaração específica sobre sua atuação.');
@@ -277,7 +293,7 @@ Audite CADA unidade literal em claimUnits, na ordem, devolvendo claimAudit como 
 Para cada parte: text literal; commitment; domínio; trechos LITERAIS de fontes com relação entails/supports_possibility/does_not_establish/contradicts; ação se faltar comprovação; justificativa breve e acceptable. Verifique a implicação semântica, não coincidência de palavras. scope é o limite de autoridade de cada fonte. Uma política de portfólio comprova função geral, jamais arquitetura, contrato, resultado ou situação do prospect.
 Pesquisa limitada sem localizar site só comprova o resultado daquela busca. Não comprova ausência global de domínio nem exclusividade de outro canal. Não infira Instagram de um perfil sem plataforma identificada. Uma visita não comprova acompanhamento contínuo. Fotos publicadas não comprovam qualidade de execução nem cargo do interlocutor. Elogio avaliativo precisa de base explícita.
 Função proposta de página (mostrar programa, apresentar peças, direcionar para link informado) pode ser inferência funcional legítima: preserve a utilidade e o detalhe do caso. É diferente de assegurar confiança, decisão, filtragem, vendas ou economia. Nem o condicional sozinho legitima promessa causal sem fundamento. Uma pergunta pode pressupor fatos; não a classifique non_assertive se embute uma premissa não sustentada. Hipótese interna precisa permanecer hipótese em TODOS os campos, inclusive contactReason e nextStep.
-Preferência por manter agência não prova viabilidade técnica, ausência de interferência ou contrato compatível. Julgue consentimento e próximo passo: não contornar preferência. Página equivalente desconhecida deve ser verificada antes de recomendar uma nova como necessária. Em conversa ativa, entregar explicação solicitada antes de descobrir mais. Nenhuma pergunta é obrigatória; alternativas sobre uma só informação contam como uma.
+Avalie também a oração de compatibilidade separada pelo servidor, mesmo quando o verbo principal é avaliar. Se a compatibilidade está por verificar, registre a lacuna em unknowns. Preferência por manter agência não prova viabilidade técnica, ausência de interferência ou contrato compatível. Julgue consentimento e próximo passo: não contornar preferência. Página equivalente desconhecida deve ser verificada antes de recomendar uma nova como necessária. Em conversa ativa, entregar explicação solicitada antes de descobrir mais. Nenhuma pergunta é obrigatória; alternativas sobre uma só informação contam como uma.
 A fonte policy:functions sustenta apenas apresentação de conteúdo. Use-a explicitamente quando uma função legítima estiver descrita; não invente uma evidência nem deixe a referência vazia. Ela não sustenta filtrar pessoas, mudar decisões ou separar infraestrutura. Intenção de preservar uma agência não comprova que a proposta não interferirá nela.
 Julgue o decision completo junto das unidades: action/strength/service/evidenceRefs não são comprovação por si. Compare nextMove com o que o cliente realmente pediu e com as lacunas. Se uma rota equivalente é desconhecida, a próxima decisão deve verificar essa rota antes de propor construir outra. Mensagem que pede concordância com a solução antes dessa verificação falha planQuality, mesmo se usa condicional. Avalie questionCount somente em draft.text, nunca some perguntas internas do plano.
 Não remova benefícios funcionais legítimos apenas por serem propostas. Não aprove texto genérico por ser seguro. Avalie separadamente factualSafety, planQuality, messageQuality (pass/revise), explicando o defeito concreto quando houver. planQuality inclui aderência entre evidência, motivo, serviço e estágio; messageQuality inclui relevância, naturalidade, utilidade e progressão, sem exigir uma fórmula de abertura.`;
