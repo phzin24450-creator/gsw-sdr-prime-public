@@ -15,7 +15,7 @@ export function claimRole(path,text) {
  if(path==='contactPlan.pageRole'||path==='contactPlan.buyerTask')return 'proposed_function';
  if(path==='contactPlan.nextMove'||path==='nextStep')return 'planned_action';
  if(path==='contactPlan.researchNeeded')return 'research_status';
- if(path==='text'&&/^(compreendo|olá|oi|bom dia|boa tarde|boa noite)[.!\s]*$/iu.test(text.trim()))return 'greeting';
+ if(path==='text'&&/^(entendido|compreendo|olá|oi|bom dia|boa tarde|boa noite)[.!\s]*$/iu.test(text.trim()))return 'greeting';
  return 'assertion';
 }
 // Keep the comma with the dependent clause so joining the units restores the original.
@@ -112,6 +112,8 @@ export function premiseFindings(units,register) {
   const guarantee=technicalPromise(u.text);
   if(guarantee)
    finding('unverified_supplier_compatibility','A preferência por manter o fornecedor não comprova viabilidade técnica. Preserve a preferência e deixe a implementação para confirmação.',guarantee);
+  if(/^(?:retorno|voltarei|volto) com (?:os detalhes|a proposta)\b.*\bem breve\b/.test(text.trim()) && !sources.some(s=>s.kind==='operator_record' && normalized(s.text).trim()===text.trim()))
+   finding('unauthorized_delivery','Preparar a proposta não autoriza prometer um retorno em breve.');
   if(/\b(?:assim que|quando) eu (?:concluir|finalizar)[^.!?]*, (?:apresento|apresentarei|envio)\b/.test(text))
    finding('unauthorized_delivery','Apresentar a proposta após a preparação é um compromisso adicional. Deixe a apresentação sob decisão do proprietário.');
   if(/\b(?:processo|fluxo) de inscricao [^.!?]{0,40}com (?:sua|a) agencia/.test(text) && !sources.some(s=>normalized(s.text).includes(text.trim())))
@@ -239,9 +241,9 @@ export function auditClaims(units,checks,register) {
   }
   // Each reported impact needs its own supporting statement. A quote about
   // the mechanics of a process cannot establish its cost or customer impact.
-  if(!unit.text.trimEnd().endsWith('?') && !/^(?:se |caso |talvez )/.test(normalized(unit.text.trim()))){
+  if((!unit.text.trimEnd().endsWith('?') || /,\s*(?:né|certo|correto)\?\s*$/iu.test(unit.text)) && !/^(?:se |caso |talvez )/.test(normalized(unit.text.trim()))){
    for(const [claim,proof] of [
-    [/\b(?:toma(?:ndo)?|consome|ocupa|gasta) (?:muito|bastante|boa parte d[oe]) (?:do (?:seu |meu |nosso )?)?tempo\b/,/\b(?:muito tempo|bastante (?:do meu |do nosso )?tempo|demorad[oa]|horas por dia)\b/],
+    [/\b(?:toma(?:ndo)?|consome|ocupa|gasta) (?:(?:muito|bastante|boa parte d[oe]) (?:do (?:seu |meu |nosso )?)?tempo|um tempo precioso)\b/,/\b(?:muito tempo|bastante (?:do meu |do nosso )?tempo|demorad[oa]|horas por dia)\b/],
     [/\b(?:limita|prejudica|atrapalha) a experiencia\b/,/\b(?:limita|prejudica|atrapalha) a experiencia\b|\b(?:clientes|compradores) (?:reclamam|tem dificuldade)\b/]
    ]){
     if(!claim.test(normalized(unit.text)))continue;
@@ -267,7 +269,7 @@ export function auditClaims(units,checks,register) {
   // A courtesy may cite the turn it acknowledges. Keep the exception literal:
   // a greeting followed by a factual assertion must still be partitioned.
   const courtesy = check.commitment==='greeting' && check.domain==='other' &&
-   /^(?:perfeito|obrigad[oa] por compartilhar o contexto|sucesso com a (?:nova |proxima )?turma)[.!]?$/u.test(normalized(unit.text.trim())) &&
+   /^(?:entendido|perfeito|obrigad[oa] por compartilhar o contexto|sucesso com a (?:nova |proxima )?turma)[.!]?$/u.test(normalized(unit.text.trim())) &&
    check.evidence.every((ref,i)=>bases[i].valid && register.some(s=>s.id===ref.sourceId && s.kind==='client_statement'));
   if(!metadata&&!proposal&&!pureQuestion&&!intention&&!courtesy&&!(check.commitment==='greeting'&&check.domain==='identity'&&supported)&&check.classification==='non_assertive'&&(check.evidence.length||check.domain!=='other'||!['non_assertive','question'].includes(check.language)))issue('invalid_non_assertion',unit,'Separe a cortesia de qualquer afirmação sobre o cliente. Se for apenas uma saudação ou despedida, não cite uma fonte como prova.');
   if(!metadata&&!proposal&&check.classification==='hypothesis'&&!possible&&['global_absence','channel_exclusivity','relationship','quality','outcome','implementation','identity'].includes(check.domain)&&!unit.path.includes('unknowns')&&!unit.path.includes('knowledge.hypotheses'))issues.push('unsupported_claim');

@@ -423,3 +423,13 @@ test('47598834814: mesmo com aprovação semântica, uma rotina não comprova do
  assert.deepEqual(audit(claim,quote).issues,[]);
  assert.ok(audit({...claim,text:unit.text},quote).issues.includes('unsupported_process_impact'));
 });
+test('47599668803: pergunta indutiva e promessa de retorno recebem diagnósticos específicos',async()=>{
+ const {auditClaims}=await import('../src/claims.js');
+ const drafts=JSON.parse(readFileSync(new URL('./fixtures/ceramista-47599668803.json',import.meta.url)));
+ const unit=claimUnits({text:drafts.B}).find(u=>u.text.includes('tempo precioso'));
+ const annotated={...ceramics.B.check.parts[0],id:unit.id,text:unit.text,commitment:'question'};
+ const sources=[{id:'inbound:1',kind:'client_statement',text:ceramics.B.input}];
+ assert.ok(auditClaims([unit],[annotated],sources).issues.includes('unsupported_process_impact'));
+ assert.ok(premiseFindings(claimUnits({text:drafts.C}),sources).some(f=>f.code==='unauthorized_delivery' && f.text.includes('Retorno com')));
+ assert.equal(claimUnits({text:'Entendido.'})[0].role,'greeting');
+});
