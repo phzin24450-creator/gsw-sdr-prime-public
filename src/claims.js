@@ -237,6 +237,20 @@ export function auditClaims(units,checks,register) {
     !/\b(?:se|caso|verificar|avaliar|pendente|n[aã]o)\b/iu.test(check.evidence[i].quote));
    if(!verified)issue('unverified_supplier_compatibility',unit,'A função de apresentar a turma não comprova compatibilidade técnica. Remova essa garantia ou registre a verificação pendente.');
   }
+  // Each reported impact needs its own supporting statement. A quote about
+  // the mechanics of a process cannot establish its cost or customer impact.
+  if(!unit.text.trimEnd().endsWith('?') && !/^(?:se |caso |talvez )/.test(normalized(unit.text.trim()))){
+   for(const [claim,proof] of [
+    [/\b(?:toma(?:ndo)?|consome|ocupa|gasta) (?:muito|bastante|boa parte d[oe]) (?:do (?:seu |meu |nosso )?)?tempo\b/,/\b(?:muito tempo|bastante (?:do meu |do nosso )?tempo|demorad[oa]|horas por dia)\b/],
+    [/\b(?:limita|prejudica|atrapalha) a experiencia\b/,/\b(?:limita|prejudica|atrapalha) a experiencia\b|\b(?:clientes|compradores) (?:reclamam|tem dificuldade)\b/]
+   ]){
+    if(!claim.test(normalized(unit.text)))continue;
+    const grounded=check.evidence.some((ref,i)=>bases[i].valid && ref.relation==='entails' &&
+     ['client_statement','provided_verified_observation','operator_record'].includes(register.find(s=>s.id===ref.sourceId)?.kind) &&
+     proof.test(normalized(ref.quote)) && !/\b(?:nao|talvez|caso|se)\b|\?/.test(normalized(ref.quote)));
+    if(!grounded)issue('unsupported_process_impact',unit,'Cite a declaração que confirma esse impacto específico ou remova a conclusão sobre tempo ou experiência. A rotina por si só não comprova esse efeito.');
+   }
+  }
   const supplierAttribution=/\b(?:agencia|fornecedor) (?:que )?(?:gerencia|administra|cuida|e responsavel)\b/.test(normalized(unit.text));
   if (supplierAttribution && check.commitment!=='question' && !bases.some(b=>b.valid && b.scope.includes('relationship') && b.relation==='entails')) {
    issue('supplier_claim_needs_declaration',unit,'Separe a atribuição ao fornecedor. Cite uma declaração específica sobre sua atuação.');
@@ -295,7 +309,7 @@ Pesquisa limitada sem localizar site só comprova o resultado daquela busca. Nã
 Função proposta de página (mostrar programa, apresentar peças, direcionar para link informado) pode ser inferência funcional legítima: preserve a utilidade e o detalhe do caso. É diferente de assegurar confiança, decisão, filtragem, vendas ou economia. Nem o condicional sozinho legitima promessa causal sem fundamento. Uma pergunta pode pressupor fatos; não a classifique non_assertive se embute uma premissa não sustentada. Hipótese interna precisa permanecer hipótese em TODOS os campos, inclusive contactReason e nextStep.
 Avalie também a oração de compatibilidade separada pelo servidor, mesmo quando o verbo principal é avaliar. Se a compatibilidade está por verificar, registre a lacuna em unknowns. Preferência por manter agência não prova viabilidade técnica, ausência de interferência ou contrato compatível. Julgue consentimento e próximo passo: não contornar preferência. Página equivalente desconhecida deve ser verificada antes de recomendar uma nova como necessária. Em conversa ativa, entregar explicação solicitada antes de descobrir mais. Nenhuma pergunta é obrigatória; alternativas sobre uma só informação contam como uma.
 A fonte policy:functions sustenta apenas apresentação de conteúdo. Use-a explicitamente quando uma função legítima estiver descrita; não invente uma evidência nem deixe a referência vazia. Ela não sustenta filtrar pessoas, mudar decisões ou separar infraestrutura. Intenção de preservar uma agência não comprova que a proposta não interferirá nela.
-Julgue o decision completo junto das unidades: action/strength/service/evidenceRefs não são comprovação por si. Compare nextMove com o que o cliente realmente pediu e com as lacunas. Se uma rota equivalente é desconhecida, a próxima decisão deve verificar essa rota antes de propor construir outra. Mensagem que pede concordância com a solução antes dessa verificação falha planQuality, mesmo se usa condicional. Avalie questionCount somente em draft.text, nunca some perguntas internas do plano.
+Um relato de trabalho manual sustenta apenas o procedimento. Avalie separadamente tempo gasto, insatisfação, efeitos sobre o público e promessa de resolver um problema. Exija evidência própria para cada efeito. Se o meio existente atende ao objetivo declarado, sugerir usos adicionais não solicitados pode ser uma oferta prematura. No pedido de proposta, repetição de ações e pergunta dispensável sobre canal pesam em messageQuality. Julgue o decision completo junto das unidades: action/strength/service/evidenceRefs não são comprovação por si. Compare nextMove com o que o cliente realmente pediu e com as lacunas. Se uma rota equivalente é desconhecida, a próxima decisão deve verificar essa rota antes de propor construir outra. Mensagem que pede concordância com a solução antes dessa verificação falha planQuality, mesmo se usa condicional. Avalie questionCount somente em draft.text, nunca some perguntas internas do plano.
 Não remova benefícios funcionais legítimos apenas por serem propostas. Não aprove texto genérico por ser seguro. Avalie separadamente factualSafety, planQuality, messageQuality (pass/revise), explicando o defeito concreto quando houver. planQuality inclui aderência entre evidência, motivo, serviço e estágio; messageQuality inclui relevância, naturalidade, utilidade e progressão, sem exigir uma fórmula de abertura.`;
 
 export function repairFindings(audited) {

@@ -404,3 +404,22 @@ test('Parecer editorial independente permite reparar a voz e preserva detalhes d
  assert.equal(run.draft?.text,updated);
  assert.equal(run.draft.status,'PENDING_REVIEW');
 });
+
+const ceramics=JSON.parse(readFileSync(new URL('./fixtures/ceramista-47598834814.json',import.meta.url)));
+test('47598834814: catálogo já suficiente e pedido de proposta têm decisões distintas',()=>{
+ const task=text=>turnTask({turnPurpose:'reply',latestMessage:text});
+ assert.equal(task(ceramics.A.input).recommendation,'NÃO PROPOR');
+ assert.notEqual(task(ceramics.A.input).recommendation,ceramics.A.recommendation);
+ assert.notEqual(task(ceramics.A.input+' Mas falta mostrar as cores.').id,'existing_route');
+ assert.equal(task(ceramics.C.input).recommendation,'AVANÇAR');
+});
+test('47598834814: mesmo com aprovação semântica, uma rotina não comprova dois impactos',async()=>{
+ const {auditClaims}=await import('../src/claims.js');
+ const check=ceramics.B.check,unit={id:check.id,path:'text',text:check.parts[0].text};
+ const audit=(claim,evidence)=>auditClaims([{...unit,text:claim.text}],[{...check,parts:[claim]}],[{id:'inbound:1',kind:'client_statement',text:evidence}]);
+ assert.ok(audit(check.parts[0],ceramics.B.input).issues.includes('unsupported_process_impact'));
+ const quote='Esse envio toma muito tempo.';
+ const claim={...check.parts[0],text:quote,evidence:[{sourceId:'inbound:1',quote,relation:'entails'}]};
+ assert.deepEqual(audit(claim,quote).issues,[]);
+ assert.ok(audit({...claim,text:unit.text},quote).issues.includes('unsupported_process_impact'));
+});

@@ -1,0 +1,37 @@
+{
+  "A": {
+    "input": "Meu catálogo já mostra as peças, os preços e como encomendar.",
+    "text": "Entendo, ter o catálogo pronto facilita muito o processo de venda. A ideia de um site, nesse caso, não seria substituir o seu catálogo de encomendas, mas sim oferecer um espaço fixo e organizado para apresentar o seu trabalho com mais detalhes — como a coleção completa ou o processo de criação — algo que o catálogo, por ser focado em transação, nem sempre permite. Faz sentido para você ter esse espaço complementar, ou o catálogo já atende bem o que você deseja mostrar?",
+    "recommendation": "AVANÇAR"
+  },
+  "B": {
+    "input": "O link abre o WhatsApp. Pra ver as peças, eu mando as fotos uma por uma.",
+    "text": "Entendi. Esse envio manual acaba tomando bastante do seu tempo e limita a experiência de quem quer conhecer o seu trabalho. Um site profissional resolveria isso funcionando como uma galeria organizada: você publica as fotos das suas peças e quem tiver interesse consegue explorar tudo sozinho, com calma, antes de te chamar no WhatsApp para encomendar. Quer que eu te explique como estruturaríamos essa apresentação das suas cerâmicas?",
+    "recommendation": "AVANÇAR",
+    "check": {
+      "id": "u7",
+      "parts": [
+        {
+          "commitment": "fact",
+          "domain": "observation",
+          "evidence": [
+            {
+              "sourceId": "inbound:1",
+              "quote": "Pra ver as peças, eu mando as fotos uma por uma.",
+              "relation": "entails"
+            }
+          ],
+          "reason": "O envio manual de fotos é uma tarefa operacional que consome tempo, conforme inferência lógica do relato.",
+          "missingAction": "none",
+          "acceptable": true,
+          "text": "Esse envio manual acaba tomando bastante do seu tempo e limita a experiência de quem quer conhecer o seu trabalho. "
+        }
+      ]
+    }
+  },
+  "C": {
+    "input": "Quero uma proposta pra essa página.",
+    "text": "Perfeito. Com base no seu objetivo de apresentar as peças do Ateliê Barro de Lua e facilitar as encomendas, vou estruturar uma proposta para uma landing page focada na sua vitrine. Vou preparar os detalhes sobre o formato e o investimento para essa página. Você prefere que eu envie essa proposta por aqui ou prefere receber por e-mail?",
+    "recommendation": "AVANÇAR"
+  }
+}
