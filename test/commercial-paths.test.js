@@ -369,3 +369,38 @@ test('47577699902: remove só a garantia e reavalia proposta e lacuna antes da r
  assert.equal(res.draft.status,'PENDING_REVIEW');
  assert.match(res.draft.generationMeta.omittedCompatibility.text,/mantendo a compatibilidade/);
 });
+
+test('Parecer editorial independente permite reparar a voz e preserva detalhes declarados',async()=>{
+ const old=JSON.parse(readFileSync(new URL('./fixtures/m042-final.json',import.meta.url))).find(t=>t.id==='C');
+ const phrase='O objetivo será centralizar as informações da turma e o direcionamento para a inscrição.';
+ assert.ok(old.candidate.text.includes(phrase));
+ const updated='Vou preparar uma proposta para a página do curso de inglês para adultos. Ela pode apresentar as informações da turma antes da inscrição. Vou considerar seu pedido de manter o site e a agência.';
+ const data={...proposal.generations[1],text:proposalReply+' '+phrase};
+ const stages=[];
+ const rejections=[];
+ const run=await createReviewedDraft(conversation(proposal.input),phone,{manual:true,geminiApiKey:'fake',onQualityRejection:r=>rejections.push(r)},async(_,options)=>{
+  const req=JSON.parse(options.body);
+  const input=JSON.parse(req.contents[0].parts[0].text);
+  const review=!!req.generationConfig.responseSchema.properties.questionCount;
+  stages.push(review?'review':'generation');
+  let output;
+  if(review){
+   assert.match(req.systemInstruction.parts[0].text,/parecer editorial/);
+   output={...fixture.review,...transportAudit(options)};
+   if(input.draft.text.includes(phrase)){
+    output.quality.messageQuality='revise';
+    output.feedback='Simplifique “o direcionamento para a inscrição” e retire a repetição sobre a página.';
+   }
+  }else{
+   assert.match(req.systemInstruction.parts[0].text,/Eu realmente falaria isso/);
+   if(stages.length>1)assert.ok(input.repairFindings.some(f=>f.reason.includes('direcionamento')));
+   output=stages.length===1?data:{...data,text:updated};
+  }
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(output)}]}}]});
+ });
+ assert.deepEqual(stages,['generation','review','generation','review']);
+ assert.equal(rejections[0].quality.factualSafety,'pass');
+ assert.equal(rejections[0].quality.messageQuality,'revise');
+ assert.equal(run.draft?.text,updated);
+ assert.equal(run.draft.status,'PENDING_REVIEW');
+});
