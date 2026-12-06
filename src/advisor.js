@@ -214,6 +214,19 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
     const groundingIssue=refs&&(!Array.isArray(refs)||refs.some(id=>!register.some(item=>item.id===id)))?'invalid_evidence_reference':null;
     const expected=turnTask(input).recommendation;
     const planMismatch=expected && assessment?.contactPlan?.recommendation && assessment.contactPlan.recommendation!==expected;
+    // Remove a detachable scope addition only when the conversation contains
+    // no indication either way. Ambiguous or explicit requests go to review.
+    let omittedScope=null;
+    if(task.id==='proposal' && assessment){
+      const possibleChange=/\b(?:substitu\w*|troc\w*|abandon\w*|dispens\w*|elimin\w*|aposentar|deixar de|parar de|em vez de|no lugar d[eo]|sem (?:precisar|enviar|mandar)|não (?:precisar|quero|usar)|mais (?:enviar|mandar|usar))\b/iu;
+      const suffix=/(?<=\S), substituindo o envio do PDF(?=[.!](?:\s|$))/u;
+      const match=suffix.exec(text);
+      if(match && !input.history.some(m=>possibleChange.test(m.text)) &&
+         !/\b(?:se|caso|somente|exceto|desde que)\b/iu.test(text.slice(0,match.index).split(/[.!?]/u).at(-1))){
+        omittedScope={text:match[0],reason:'O cliente pediu a página sem decidir substituir o envio do PDF.'};
+        text=text.slice(0,match.index)+text.slice(match.index+match[0].length);
+      }
+    }
     let localFindings=assessment?premiseFindings(claimUnits({...assessment,text}),register):[];
     // A separate closing sentence can add an unrequested obligation or supplier role.
     // Remove only that sentence and send the resulting copy through the full reviewer.
@@ -226,7 +239,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
       const retainsPurpose=task.id==='proposal'?/preparar (?:a |uma )?proposta/i.test(prefix):
         /(?:antes|antes de seguir)[^.!?]{0,50}(?:inscriç|formulário)/iu.test(prefix);
       const closing=last?.text.trim()||'';
-      const independentClosing=/^(?:assim que eu (?:concluir|finalizar)|vou finalizar os detalhes (?:aqui )?e (?:te |lhe )?envio a proposta em breve[.!]?$|dessa forma, voc[eê] mant[eé]m o (?:processo|fluxo) de inscriç)/iu.test(closing);
+      const independentClosing=/^(?:assim que eu (?:concluir|finalizar)|vou estruturar essa proposta agora e te envio em breve[.!]?$|vou finalizar os detalhes (?:aqui )?e (?:te |lhe )?envio a proposta em breve[.!]?$|dessa forma, voc[eê] mant[eé]m o (?:processo|fluxo) de inscriç)/iu.test(closing);
       if(independentClosing && retainsPurpose && defects?.some(f=>['unsupported_supplier_role','unauthorized_delivery'].includes(f.code)) &&
          !/^(?:se|desde que|somente|exceto|mas|porém|a menos|isso depende)\b/iu.test(last.text.trim())){
         omittedClosing={text:last.text.trim(),reason:defects[0].reason};
@@ -290,14 +303,14 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
       if(config.onQualityRejection) config.onQualityRejection({text:minimize(text),issues:issue.split(','),stage:localIssue?'local':'semantic',feedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],quality:semantic?.quality||null,repairFindings:findings,reviewerFeedback:semantic?.reviewerFeedback||null});
       // Reserve two calls for repair + review, even after a transport retry.
       // A transient failure must not consume the independent quality repair.
-      if (!config.qualityRetry && apiRequests<=2) return requestModelDraft(conversation,decision,{...config,qualityRetry:issue,qualityDraft:text,qualityFeedback:findings.length?JSON.stringify(findings):semantic?.feedback,qualityFindings:findings,callsBefore:apiRequests},fetcher);
+      if (config.allowQualityRepair!==false && !config.qualityRetry && apiRequests<=2) return requestModelDraft(conversation,decision,{...config,qualityRetry:issue,qualityDraft:text,qualityFeedback:findings.length?JSON.stringify(findings):semantic?.feedback,qualityFindings:findings,callsBefore:apiRequests},fetcher);
       const failure=new GenerationError('quality_block'); failure.qualityIssues=issue.split(','); failure.repairFindings=findings; throw failure;
     }
     if(semantic?.noteCorrection){
       noteCorrections.push(semantic.noteCorrection);
       commercialDecision.contactPlan.changeCondition='Confirmar os detalhes de implementação antes de fechar o escopo.';
     }
-    return {text,provider:'gemini',generationMeta:{provider:'gemini',model,status:'success',...(omittedCompatibility?{omittedCompatibility}:{}),...(omittedClosing?{omittedClosing}:{}),...(noteCorrections.length?{noteCorrections}:{}),durationMs:Date.now()-started,qualityReview:semantic?'gemini_semantic_and_local':'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
+    return {text,provider:'gemini',generationMeta:{provider:'gemini',model,status:'success',...(omittedCompatibility?{omittedCompatibility}:{}),...(omittedClosing?{omittedClosing}:{}),...(omittedScope?{omittedScope}:{}),...(noteCorrections.length?{noteCorrections}:{}),durationMs:Date.now()-started,qualityReview:semantic?'gemini_semantic_and_local':'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
   }catch(error){const failure=error instanceof GenerationError?error:new GenerationError(error.name==='AbortError'?'timeout':'network_error');failure.stage??=stage;failure.telemetry=trace;throw failure}
 }
 

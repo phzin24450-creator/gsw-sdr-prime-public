@@ -1,0 +1,25 @@
+{
+  "input": "Quero uma proposta para uma página com os tipos de ensaio e um contato para reservas.",
+  "candidate": {
+    "contactPlan": {
+      "action": "draft",
+      "strength": "strong",
+      "service": "landing_page",
+      "evidenceRefs": [
+        "inbound:1",
+        "inbound:2"
+      ],
+      "recommendation": "AVANÇAR",
+      "changeCondition": "Nenhuma; o escopo está definido pelo pedido da cliente.",
+      "buyerTask": "apresentar tipos de ensaio e receber solicitações de reserva",
+      "contactReason": "cliente solicitou proposta para página com tipos de ensaio e contato",
+      "pageRole": "apresentar os tipos de ensaio e oferecer um caminho direto para reserva",
+      "nextMove": "preparar a proposta comercial baseada na estrutura de landing page",
+      "researchNeeded": ""
+    },
+    "strategy": "autorizacao",
+    "interlocutor": "Desconhecido",
+    "unknowns": [],
+    "text": "Perfeito. Com base no que você me passou, vou preparar uma proposta para uma landing page focada em apresentar seus tipos de ensaio e direcionar o contato para reserva, substituindo o envio do PDF. Vou estruturar essa proposta agora e te envio em breve."
+  }
+}

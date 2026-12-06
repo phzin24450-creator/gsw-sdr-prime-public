@@ -491,3 +491,36 @@ test('47646525001: julga a cortesia isolada e a previsão sobre o cliente separa
  assert.ok(findings.some(f=>f.code==='unsupported_outcome' && f.text.includes('dúvidas sobre os ensaios esclarecidas')));
  assert.deepEqual(premiseFindings(claimUnits({text:'A pessoa pode consultar os tipos de ensaio antes de reservar.'}),[]),[]);
 });
+
+const scopeRound=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47649842683.json',import.meta.url)));
+for (const explicit of [false,true]) test('47649842683: proposta com substituição do PDF explicitamente pedida = '+explicit,async()=>{
+ const store=createStore();
+ store.ingest({phone,id:'introducao',manual:true,text:'Sou a fotógrafa do estúdio.'});
+ store.ingest({phone,id:'rotina',manual:true,text:'Hoje envio um PDF com os tipos de ensaio.'});
+ store.ingest({phone,id:'pedido',manual:true,text:scopeRound.input+(explicit?' Quero substituir o envio do PDF.':'')});
+ const stages=[];
+ const result=await createReviewedDraft(store,phone,{manual:true,geminiApiKey:'fake',allowQualityRepair:false},async(_,o)=>{
+  const req=JSON.parse(o.body),review=!!req.generationConfig.responseSchema.properties.questionCount;
+  stages.push(review?'review':'generation');
+  const data=review?{...fixture.review,...transportAudit(o)}:scopeRound.candidate;
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]});
+ });
+ assert.deepEqual(stages,['generation','review']);
+ assert.equal(result.draft.status,'PENDING_REVIEW');
+ assert.equal(result.draft.text.includes('substituindo o envio do PDF'),explicit);
+ assert.equal(result.draft.text.includes('te envio em breve'),false);
+ assert.match(result.draft.text,/tipos de ensaio e direcionar o contato para reserva/);
+ assert.equal(Boolean(result.draft.generationMeta.omittedScope),!explicit);
+});
+
+test('Rodada sem reparo distingue bloqueio de qualidade de erro de rede',async()=>{
+ let calls=0;
+ const result=await createReviewedDraft(conversation(scopeRound.input),phone,{manual:true,geminiApiKey:'fake',allowQualityRepair:false},async()=>{
+  calls++;
+  const candidate={...scopeRound.candidate,text:'Vou preparar a proposta. Envio amanhã.',contactPlan:{...scopeRound.candidate.contactPlan,evidenceRefs:['inbound:0']}};
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(candidate)}]}}]});
+ });
+ assert.equal(calls,1);
+ assert.equal(result.generationMeta.errorCode,'quality_block');
+ assert.ok(result.generationMeta.repairFindings.some(f=>f.code==='unauthorized_delivery'));
+});
