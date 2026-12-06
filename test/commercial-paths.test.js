@@ -567,3 +567,25 @@ test('47652292014: o texto corrigido chega ao revisor sem a promessa de retorno'
  assert.equal(result.draft?.text,expected);
  assert.equal(result.draft?.status,'PENDING_REVIEW');
 });
+
+const lastPhoto=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47673650338.json',import.meta.url)));
+test('47673650338: aponta a promessa sobre distribuição no texto da comparação',()=>{
+ const [{input,candidate}]=lastPhoto;
+ const register=[{kind:'client_statement',text:input}];
+ assert.ok(premiseFindings(claimUnits(candidate),register).some(f=>f.path==='text' && f.code==='unverified_channel_change' && f.text.includes('enviar o arquivo manualmente')));
+ assert.deepEqual(premiseFindings(claimUnits({text:'Se o link estiver disponível no perfil, ele poderá ser consultado sem que você precise enviar o arquivo manualmente.'}),register),[]);
+});
+test('47673650338: a confirmação segue para revisão sem a segunda promessa',async()=>{
+ const [comparison,proposal]=lastPhoto;
+ const store=createStore();
+ for(const [i,text] of ['Sou a fotógrafa do estúdio.',comparison.input,proposal.input].entries())store.ingest({phone,id:String(i),text,manual:true});
+ const expected=proposal.candidate.text.split(' Como o objetivo')[0];
+ const result=await createReviewedDraft(store,phone,{manual:true,geminiApiKey:'fake',allowQualityRepair:false},async(_,o)=>{
+  const req=JSON.parse(o.body),review=!!req.generationConfig.responseSchema.properties.questionCount;
+  if(review)assert.equal(JSON.parse(req.contents[0].parts[0].text).draft.text,expected);
+  const data=review?{...fixture.review,...transportAudit(o)}:proposal.candidate;
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]});
+ });
+ assert.equal(result.draft?.text,expected);
+ assert.equal(result.draft?.status,'PENDING_REVIEW');
+});

@@ -110,7 +110,7 @@ export function premiseFindings(units,register) {
   const text=normalized(u.text);
   const finding=(code,reason,fragment=u.text)=>findings.push({code,id:u.id,path:u.path,text:fragment,reason});
   // A change of medium does not establish how customers will find it.
-  const routeOutcome=/\b(?:substitui(?:r|ria)? (?:a necessidade d[eo] |o )?envio manual|deixando (?:o |seu |o seu )?whatsapp focado (?:apenas|somente))\b/.exec(text);
+  const routeOutcome=/\b(?:sem (?:que (?:voce|voces) precise[m]? |precisar )(?:enviar|mandar) (?:o |um )?(?:arquivo|pdf|link) (?:manualmente|toda vez)|substitui(?:r|ria)? (?:a necessidade d[eo] |o )?envio manual|deixando (?:o |seu |o seu )?whatsapp focado (?:apenas|somente))\b/.exec(text);
   if(routeOutcome && !text.trimEnd().endsWith('?') &&
      !/\b(?:nao|sem|talvez|poderia|pode)\b[^,.;!?]*$/.test(text.slice(0,routeOutcome.index)) &&
      !/^(?:se |caso |desde que )/.test(text.trim()) &&
@@ -124,7 +124,9 @@ export function premiseFindings(units,register) {
   if(guarantee)
    finding('unverified_supplier_compatibility','A preferência por manter o fornecedor não comprova viabilidade técnica. Preserve a preferência e deixe a implementação para confirmação.',guarantee);
   const promisedFollowUp=/^(?:(?:assim que|quando) eu (?:concluir|finalizar|terminar)[^.!?]*,\s*|depois\s+)(?:retorno|volto a falar|te chamo|entro em contato)\b/.test(text.trim());
-  if(promisedFollowUp && !text.trimEnd().endsWith('?') &&
+  const additionalReturn=/\b(?:e |depois |entao |em seguida )?(?:te|lhe) (?:retorno|chamo|aviso) (?:em breve|depois|amanha|assim que)\b/.exec(text);
+  const assertedReturn=additionalReturn && !/\b(?:nao|se|caso)\b[^.!?,]*$/.test(text.slice(0,additionalReturn.index)) && !/^(?:se |caso )/.test(text.trim());
+  if((promisedFollowUp || assertedReturn) && !text.trimEnd().endsWith('?') &&
      !sources.some(s=>s.kind==='operator_record' && normalized(s.text).trim()===text.trim()))
    finding('unauthorized_delivery','Preparar a proposta e assumir outro contato são ações distintas. O retorno precisa de confirmação do proprietário.');
   if(/^(?:retorno|voltarei|volto) com (?:os detalhes|a proposta)\b.*\bem breve\b/.test(text.trim()) && !sources.some(s=>s.kind==='operator_record' && normalized(s.text).trim()===text.trim()))
