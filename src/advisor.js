@@ -236,7 +236,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
       const last=sentences.at(-1);
       const defects=last && localFindings.filter(f=>f.path==='text' && f.text.trim()===last.text.trim());
       const prefix=sentences.slice(0,-1).map(u=>u.text).join('').trim();
-      const retainsPurpose=task.id==='proposal'?/preparar (?:a |uma )?proposta/i.test(prefix):
+      const retainsPurpose=task.id==='proposal'?/\b(?:preparar|organizar) (?:a |uma )?proposta\b/i.test(prefix):
         /(?:antes|antes de seguir)[^.!?]{0,50}(?:inscriç|formulário)/iu.test(prefix);
       const closing=last?.text.trim()||'';
       const independentClosing=/^(?:assim que eu (?:concluir|finalizar)|vou estruturar essa proposta agora e te envio em breve[.!]?$|vou finalizar os detalhes (?:aqui )?e (?:te |lhe )?envio a proposta em breve[.!]?$|dessa forma, voc[eê] mant[eé]m o (?:processo|fluxo) de inscriç)/iu.test(closing);
@@ -301,7 +301,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
     const issue=localIssue||semantic?.issues.join(',');
     const findings=localFindings.length?localFindings:semantic?.repairFindings||[];
     if(issue) {
-      if(config.onQualityRejection) config.onQualityRejection({text:minimize(text),issues:issue.split(','),stage:localIssue?'local':'semantic',feedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],quality:semantic?.quality||null,repairFindings:findings,reviewerFeedback:semantic?.reviewerFeedback||null});
+      if(config.onQualityRejection) config.onQualityRejection({text:minimize(text),...(omittedScope?{omittedScope}:{}),...(omittedClosing?{omittedClosing}:{}),issues:issue.split(','),stage:localIssue?'local':'semantic',feedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],quality:semantic?.quality||null,repairFindings:findings,reviewerFeedback:semantic?.reviewerFeedback||null});
       // Reserve two calls for repair + review, even after a transport retry.
       // A transient failure must not consume the independent quality repair.
       if (config.allowQualityRepair!==false && !config.qualityRetry && apiRequests<=2) return requestModelDraft(conversation,decision,{...config,qualityRetry:issue,qualityDraft:text,qualityFeedback:findings.length?JSON.stringify(findings):semantic?.feedback,qualityFindings:findings,callsBefore:apiRequests},fetcher);

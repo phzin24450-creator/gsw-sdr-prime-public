@@ -589,3 +589,34 @@ test('47673650338: a confirmação segue para revisão sem a segunda promessa',a
  assert.equal(result.draft?.text,expected);
  assert.equal(result.draft?.status,'PENDING_REVIEW');
 });
+
+const contactOrigin=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47675838610.json',import.meta.url)));
+test('47675838610: a cortesia é admissível e a garantia sobre a origem é apontada no texto',async()=>{
+ const {auditClaims}=await import('../src/claims.js');
+ const {courtesy,input,comparison}=contactOrigin;
+ const unit=claimUnits({text:courtesy.text})[0];
+ assert.deepEqual(auditClaims([unit],[{...courtesy,id:unit.id}],[]).issues,[]);
+ const register=[{kind:'client_statement',text:input}];
+ const findings=premiseFindings(claimUnits({text:comparison}),register);
+ assert.ok(findings.some(f=>f.path==='text' && f.code==='unsupported_contact_origin' && f.text.includes('você inicie o contato')));
+ assert.deepEqual(premiseFindings(claimUnits({text:'Enviar o PDF não garante que você inicie o contato.'}),register),[]);
+});
+test('47675838610: preserva a preparação da proposta e documenta as duas remoções',async()=>{
+ const {proposal,request,input}=contactOrigin;
+ const store=createStore();
+ for(const [i,text] of ['Sou a fotógrafa do estúdio.',input,request].entries())store.ingest({phone,id:String(i),text,manual:true});
+ const expected=proposal.text.split(', substituindo o envio do PDF.')[0]+'.';
+ const stages=[];
+ const result=await createReviewedDraft(store,phone,{manual:true,geminiApiKey:'fake',allowQualityRepair:false},async(_,o)=>{
+  const req=JSON.parse(o.body),review=!!req.generationConfig.responseSchema.properties.questionCount;
+  stages.push(review?'review':'generation');
+  if(review)assert.equal(JSON.parse(req.contents[0].parts[0].text).draft.text,expected);
+  const data=review?{...fixture.review,...transportAudit(o)}:proposal;
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]});
+ });
+ assert.deepEqual(stages,['generation','review']);
+ assert.equal(result.draft?.text,expected);
+ assert.match(result.draft.generationMeta.omittedScope.text,/substituindo o envio do PDF/);
+ assert.match(result.draft.generationMeta.omittedClosing.text,/te envio por aqui/);
+ assert.equal(result.draft.status,'PENDING_REVIEW');
+});

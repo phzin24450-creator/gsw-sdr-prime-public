@@ -15,7 +15,7 @@ export function claimRole(path,text) {
  if(path==='contactPlan.pageRole'||path==='contactPlan.buyerTask')return 'proposed_function';
  if(path==='contactPlan.nextMove'||path==='nextStep')return 'planned_action';
  if(path==='contactPlan.researchNeeded')return 'research_status';
- if(path==='text'&&/^(perfeito|entendido|compreendo|olá|oi|bom dia|boa tarde|boa noite)[.!\s]*$/iu.test(text.trim()))return 'greeting';
+ if(path==='text'&&/^(perfeito|entendido|entendo|compreendo|olá|oi|bom dia|boa tarde|boa noite)[.!\s]*$/iu.test(text.trim()))return 'greeting';
  return 'assertion';
 }
 // Keep the comma with the dependent clause so joining the units restores the original.
@@ -109,6 +109,11 @@ export function premiseFindings(units,register) {
  for(const u of units){
   const text=normalized(u.text);
   const finding=(code,reason,fragment=u.text)=>findings.push({code,id:u.id,path:u.path,text:fragment,reason});
+  const initiatorGuarantee=/\b(?:garante|assegura) que (?:voce|voces|sua equipe) (?:inicie[m]?|comece[m]?|faca[m]?) (?:o |o primeiro )?contato\b/.exec(text);
+  if(initiatorGuarantee && !text.trimEnd().endsWith('?') &&
+     !/\b(?:nao|nem)\s+$/.test(text.slice(0,initiatorGuarantee.index)) &&
+     !sources.some(source=>normalized(source.text).trim()===text.trim()))
+   finding('unsupported_contact_origin','Enviar um material não comprova quem iniciou a conversa nem garante a origem do contato.',u.text.slice(initiatorGuarantee.index).trim());
   // A change of medium does not establish how customers will find it.
   const routeOutcome=/\b(?:sem (?:que (?:voce|voces) precise[m]? |precisar )(?:enviar|mandar) (?:o |um )?(?:arquivo|pdf|link) (?:manualmente|toda vez)|substitui(?:r|ria)? (?:a necessidade d[eo] |o )?envio manual|deixando (?:o |seu |o seu )?whatsapp focado (?:apenas|somente))\b/.exec(text);
   if(routeOutcome && !text.trimEnd().endsWith('?') &&
