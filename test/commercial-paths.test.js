@@ -524,3 +524,13 @@ test('Rodada sem reparo distingue bloqueio de qualidade de erro de rede',async()
  assert.equal(result.generationMeta.errorCode,'quality_block');
  assert.ok(result.generationMeta.repairFindings.some(f=>f.code==='unauthorized_delivery'));
 });
+
+test('A orientação de continuidade depende de troca prévia com o operador',()=>{
+ const latestMessage='Quero uma proposta para essa página.';
+ const latest={direction:'inbound',text:latestMessage};
+ const reply={turnPurpose:'reply',latestMessage,history:[latest]};
+ const prior={direction:'outbound',text:'Como as pessoas reservam hoje?'};
+ assert.match(turnTask({...reply,history:[prior,latest]}).instruction,/comece pelo pedido dele/);
+ assert.doesNotMatch(turnTask(reply).instruction,/comece pelo pedido dele/);
+ assert.doesNotMatch(turnTask({...reply,turnPurpose:'cold_outreach'}).instruction,/comece pelo pedido dele/);
+});
