@@ -620,3 +620,40 @@ test('47675838610: preserva a preparação da proposta e documenta as duas remo�
  assert.match(result.draft.generationMeta.omittedClosing.text,/te envio por aqui/);
  assert.equal(result.draft.status,'PENDING_REVIEW');
 });
+
+const concisionRound=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47680763620.json',import.meta.url)));
+test('47680763620: comparação real repetitiva segue para reparo editorial específico',async()=>{
+ const [{input,candidate}]=concisionRound;
+ const store=createStore();
+ for(const [i,text] of ['Sou fotógrafa.',input].entries())store.ingest({phone,id:String(i),text,manual:true});
+ const stages=[];
+ const result=await createReviewedDraft(store,phone,{manual:true,geminiApiKey:'fake',allowQualityRepair:false},async(_,o)=>{
+  const req=JSON.parse(o.body),review=!!req.generationConfig.responseSchema.properties.questionCount;
+  stages.push(review?'review':'generation');
+  const prompt=req.systemInstruction.parts[0].text;
+  assert.match(prompt,/Explique uma vez quando o material atual já atende/);
+  if(review)assert.match(prompt,/cite as duas/);
+  const data=review?{...fixture.review,...transportAudit(o),quality:{factualSafety:'pass',planQuality:'pass',messageQuality:'revise'},feedback:'A segunda e a quarta frases repetem a consulta antes do contato. Preserve uma explicação.'}:candidate;
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]});
+ });
+ assert.deepEqual(stages,['generation','review']);
+ assert.equal(result.generationMeta?.errorCode,'quality_block');
+ assert.ok(result.generationMeta.repairFindings.some(f=>f.reason.includes('quarta frases')));
+});
+test('47680763620: retira a frase autônoma de retorno e preserva a confirmação',async()=>{
+ const [comparison,{input,candidate}]=concisionRound;
+ const store=createStore();
+ for(const [i,text] of ['Sou fotógrafa.',comparison.input,input].entries())store.ingest({phone,id:String(i),text,manual:true});
+ const stages=[];
+ const result=await createReviewedDraft(store,phone,{manual:true,geminiApiKey:'fake',allowQualityRepair:false},async(_,o)=>{
+  const req=JSON.parse(o.body),review=!!req.generationConfig.responseSchema.properties.questionCount;
+  stages.push(review?'review':'generation');
+  if(review)assert.doesNotMatch(JSON.parse(req.contents[0].parts[0].text).draft.text,/retorno com/i);
+  const data=review?{...fixture.review,...transportAudit(o)}:candidate;
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]});
+ });
+ assert.deepEqual(stages,['generation','review']);
+ assert.equal(result.draft.status,'PENDING_REVIEW');
+ assert.equal(result.draft.generationMeta.omittedClosing.text,'Retorno com os detalhes em breve.');
+ assert.match(result.draft.text,/Vou organizar a proposta/);
+});

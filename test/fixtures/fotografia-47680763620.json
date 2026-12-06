@@ -1,0 +1,55 @@
+[
+  {
+    "input": "Hoje eu mando no WhatsApp um PDF com os tipos de ensaio e depois a pessoa conversa comigo para reservar. Uma página faria sentido?",
+    "candidate": {
+      "contactPlan": {
+        "action": "draft",
+        "strength": "strong",
+        "service": "landing_page",
+        "evidenceRefs": [
+          "inbound:0",
+          "inbound:1"
+        ],
+        "recommendation": "AVANÇAR",
+        "changeCondition": "A fotógrafa precisa confirmar se o seu objetivo é permitir que o cliente consulte os tipos de ensaio antes do primeiro contato ou se prefere manter o envio manual como forma de qualificar o lead.",
+        "buyerTask": "Apresentar tipos de ensaio de fotografia de família.",
+        "contactReason": "A cliente utiliza um PDF enviado manualmente via WhatsApp para apresentar seus serviços e consultou se uma página faria sentido para essa finalidade.",
+        "pageRole": "Uma landing page pode centralizar os tipos de ensaio e as informações que hoje estão no PDF, permitindo que o cliente consulte os detalhes antes de iniciar a conversa para reserva.",
+        "nextMove": "Comparar a experiência do PDF com a de uma página, destacando que o PDF atende a quem já iniciou o contato, enquanto a página permite consulta autônoma caso o link seja disponibilizado em redes sociais ou outros canais.",
+        "researchNeeded": ""
+      },
+      "strategy": "valor",
+      "interlocutor": "Desconhecido",
+      "unknowns": [
+        "Onde a página seria divulgada para o público",
+        "Se o objetivo é reduzir o tempo de explicação manual ou apenas organizar o material"
+      ],
+      "text": "O envio do PDF pelo WhatsApp já resolve a apresentação dos seus ensaios para quem entra em contato, mantendo uma conversa próxima desde o início. Uma landing page acrescentaria valor se o seu objetivo for permitir que o público consulte esses detalhes antes mesmo de te chamar, ou se você quiser que o material esteja disponível de forma organizada em um link fixo. Se você pretende continuar enviando o material pessoalmente após o primeiro contato, o PDF já atende bem. Se a ideia é que as pessoas encontrem essas informações por conta própria antes de falar com você, a página centraliza esse conteúdo. O que faz mais sentido para o seu momento atual?"
+    }
+  },
+  {
+    "input": "Quero uma proposta para uma página com os tipos de ensaio e um contato para reservas.",
+    "candidate": {
+      "contactPlan": {
+        "action": "draft",
+        "strength": "strong",
+        "service": "landing_page",
+        "evidenceRefs": [
+          "inbound:1",
+          "inbound:2"
+        ],
+        "recommendation": "AVANÇAR",
+        "changeCondition": "Nenhuma; o escopo solicitado é claro para a elaboração de uma proposta inicial.",
+        "buyerTask": "Apresentar tipos de ensaio e centralizar o contato para reservas.",
+        "contactReason": "Pedido direto da cliente para uma proposta de página com os tipos de ensaio e contato para reserva.",
+        "pageRole": "Apresentar os tipos de ensaio e facilitar o contato para agendamento.",
+        "nextMove": "Organizar os detalhes da proposta com base na necessidade de apresentar os ensaios e direcionar o contato para o WhatsApp.",
+        "researchNeeded": ""
+      },
+      "strategy": "autorizacao",
+      "interlocutor": "Fotógrafa do Estúdio Mirante",
+      "unknowns": [],
+      "text": "Com certeza. Vou organizar a proposta para essa página, focando em apresentar os seus tipos de ensaio e centralizar o contato para as reservas, como você descreveu. Retorno com os detalhes em breve."
+    }
+  }
+]
