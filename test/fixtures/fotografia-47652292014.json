@@ -1,0 +1,29 @@
+{
+  "input": "Quero uma proposta para uma página com os tipos de ensaio e um contato para reservas.",
+  "candidate": {
+    "contactPlan": {
+      "action": "draft",
+      "strength": "strong",
+      "service": "landing_page",
+      "evidenceRefs": [
+        "inbound:0",
+        "inbound:1",
+        "inbound:2"
+      ],
+      "recommendation": "AVANÇAR",
+      "changeCondition": "Confirmar se o conteúdo do PDF é o único que deve compor a página.",
+      "buyerTask": "Apresentar tipos de ensaio e permitir reserva.",
+      "contactReason": "Solicitação direta de proposta para página com tipos de ensaio e contato.",
+      "pageRole": "Apresentar a oferta de ensaios e direcionar o contato para reserva.",
+      "nextMove": "Preparar a proposta comercial baseada no escopo de apresentação de serviços e contato.",
+      "researchNeeded": ""
+    },
+    "strategy": "autorizacao",
+    "interlocutor": "Fotógrafa do Estúdio Mirante",
+    "unknowns": [
+      "Preferência por domínio próprio"
+    ],
+    "text": "Olá. Entendido, vou preparar a proposta para a página do Estúdio Mirante focada na apresentação dos seus tipos de ensaio e no direcionamento para o seu contato de reserva. Manterei o foco no conteúdo que você já utiliza no seu PDF. Assim que eu finalizar os detalhes da proposta, retorno aqui para você avaliar."
+  },
+  "reviewFeedback": "A mensagem está clara, profissional e atende diretamente ao pedido do cliente, mantendo o foco no conteúdo existente sem promessas indevidas."
+}

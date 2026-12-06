@@ -534,3 +534,36 @@ test('A orientação de continuidade depende de troca prévia com o operador',()
  assert.doesNotMatch(turnTask(reply).instruction,/comece pelo pedido dele/);
  assert.doesNotMatch(turnTask({...reply,turnPurpose:'cold_outreach'}).instruction,/comece pelo pedido dele/);
 });
+
+test('47652292014: pedir a proposta não autoriza assumir um novo contato pelo proprietário',()=>{
+ const sample=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47652292014.json',import.meta.url)));
+ const units=claimUnits({text:sample.candidate.text});
+ const closing=units.at(-1).text.trim();
+ assert.match(closing,/retorno aqui para você avaliar/);
+ const rejected=register=>premiseFindings(units,register).filter(f=>f.code==='unauthorized_delivery');
+ assert.deepEqual(rejected([{kind:'client_statement',text:sample.input}]).map(f=>f.text.trim()),[closing]);
+ assert.deepEqual(rejected([{kind:'operator_record',text:closing}]),[]);
+ assert.equal(rejected([{kind:'client_statement',text:closing}]).length,1);
+ assert.ok(premiseFindings(claimUnits({text:'Depois te chamo para conversar.'}),[]).some(f=>f.code==='unauthorized_delivery'));
+ assert.deepEqual(premiseFindings(claimUnits({text:'Vou preparar a proposta.'}),[]),[]);
+});
+
+test('47652292014: o texto corrigido chega ao revisor sem a promessa de retorno',async()=>{
+ const sample=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47652292014.json',import.meta.url)));
+ const store=createStore();
+ store.ingest({phone,id:'studio',manual:true,text:'Sou a fotógrafa do estúdio.'});
+ store.ingest({phone,id:'pdf',manual:true,text:'Hoje eu mando um PDF com os tipos de ensaio.'});
+ store.ingest({phone,id:'proposal',manual:true,text:sample.input});
+ const expected=claimUnits({text:sample.candidate.text}).slice(0,-1).map(unit=>unit.text).join('').trim();
+ let reviewed;
+ const result=await createReviewedDraft(store,phone,{manual:true,geminiApiKey:'fake',allowQualityRepair:false},async(_,o)=>{
+  const request=JSON.parse(o.body);
+  const review=!!request.generationConfig.responseSchema.properties.questionCount;
+  if(review)reviewed=JSON.parse(request.contents[0].parts[0].text).draft.text;
+  const data=review?{...fixture.review,...transportAudit(o)}:sample.candidate;
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]});
+ });
+ assert.equal(reviewed,expected);
+ assert.equal(result.draft?.text,expected);
+ assert.equal(result.draft?.status,'PENDING_REVIEW');
+});

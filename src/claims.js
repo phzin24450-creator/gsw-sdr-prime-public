@@ -123,6 +123,10 @@ export function premiseFindings(units,register) {
   const guarantee=technicalPromise(u.text);
   if(guarantee)
    finding('unverified_supplier_compatibility','A preferência por manter o fornecedor não comprova viabilidade técnica. Preserve a preferência e deixe a implementação para confirmação.',guarantee);
+  const promisedFollowUp=/^(?:(?:assim que|quando) eu (?:concluir|finalizar|terminar)[^.!?]*,\s*|depois\s+)(?:retorno|volto a falar|te chamo|entro em contato)\b/.test(text.trim());
+  if(promisedFollowUp && !text.trimEnd().endsWith('?') &&
+     !sources.some(s=>s.kind==='operator_record' && normalized(s.text).trim()===text.trim()))
+   finding('unauthorized_delivery','Preparar a proposta e assumir outro contato são ações distintas. O retorno precisa de confirmação do proprietário.');
   if(/^(?:retorno|voltarei|volto) com (?:os detalhes|a proposta)\b.*\bem breve\b/.test(text.trim()) && !sources.some(s=>s.kind==='operator_record' && normalized(s.text).trim()===text.trim()))
    finding('unauthorized_delivery','Preparar a proposta não autoriza prometer um retorno em breve.');
   if(/\b(?:assim que|quando) eu (?:concluir|finalizar)[^.!?]*, (?:apresento|apresentarei|envio)\b/.test(text))
