@@ -480,3 +480,14 @@ test('47644811342: remove só o compromisso final e submete o restante da propos
  assert.equal(result.draft.text,expected);
  assert.equal(result.draft.status,'PENDING_REVIEW');
 });
+
+test('47646525001: julga a cortesia isolada e a previsão sobre o cliente separadamente',async()=>{
+ const {auditClaims}=await import('../src/claims.js');
+ const {original,input,courtesy}=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47646525001.json',import.meta.url)));
+ const unit=claimUnits({text:courtesy.text})[0];
+ assert.deepEqual(auditClaims([unit],[{...courtesy,id:unit.id}],[]).issues,[]);
+ assert.equal(claimUnits({text:'Perfeito para garantir reservas.'})[0].role,'assertion');
+ const findings=premiseFindings(claimUnits({text:original}),[{kind:'client_statement',text:input}]);
+ assert.ok(findings.some(f=>f.code==='unsupported_outcome' && f.text.includes('dúvidas sobre os ensaios esclarecidas')));
+ assert.deepEqual(premiseFindings(claimUnits({text:'A pessoa pode consultar os tipos de ensaio antes de reservar.'}),[]),[]);
+});

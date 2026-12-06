@@ -15,7 +15,7 @@ export function claimRole(path,text) {
  if(path==='contactPlan.pageRole'||path==='contactPlan.buyerTask')return 'proposed_function';
  if(path==='contactPlan.nextMove'||path==='nextStep')return 'planned_action';
  if(path==='contactPlan.researchNeeded')return 'research_status';
- if(path==='text'&&/^(entendido|compreendo|olá|oi|bom dia|boa tarde|boa noite)[.!\s]*$/iu.test(text.trim()))return 'greeting';
+ if(path==='text'&&/^(perfeito|entendido|compreendo|olá|oi|bom dia|boa tarde|boa noite)[.!\s]*$/iu.test(text.trim()))return 'greeting';
  return 'assertion';
 }
 // Keep the comma with the dependent clause so joining the units restores the original.
@@ -116,6 +116,10 @@ export function premiseFindings(units,register) {
      !/^(?:se |caso |desde que )/.test(text.trim()) &&
      !sources.some(source=>normalized(source.text).trim()===text.trim()))
    finding('unverified_channel_change','O formato da página não define como as pessoas chegarão até ela. Identifique a rota de acesso ou descreva o benefício como dependente dela.',u.text.slice(routeOutcome.index).trim());
+  const settledQuestions=/\b(?:o cliente|a pessoa|o interessado|o aluno) (?:ja )?(?:chega(?:ria|ra)?|entra(?:ria|ra)?) com (?:as |suas |todas as )?duvidas [^.!?]{0,65}(?:esclarecidas|resolvidas|sanadas)\b/.exec(text);
+  if(settledQuestions && !text.trimEnd().endsWith('?') &&
+     !sources.some(s=>normalized(s.text).trim()===text.trim()))
+   finding('unsupported_outcome','Apresentar informações não comprova o que o interessado terá entendido. Descreva o que ele pode consultar.',u.text.slice(settledQuestions.index,settledQuestions.index+settledQuestions[0].length));
   const guarantee=technicalPromise(u.text);
   if(guarantee)
    finding('unverified_supplier_compatibility','A preferência por manter o fornecedor não comprova viabilidade técnica. Preserve a preferência e deixe a implementação para confirmação.',guarantee);

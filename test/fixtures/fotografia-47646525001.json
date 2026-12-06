@@ -1,0 +1,20 @@
+{
+  "original": "Faz sentido sim. Como você já envia um PDF com os tipos de ensaio, uma landing page serviria para centralizar essas informações em um link que o cliente pode consultar a qualquer momento, antes mesmo de te chamar. Isso facilitaria a apresentação visual do seu trabalho de fotografia de família e deixaria o conteúdo mais acessível. O próximo passo continuaria sendo o contato pelo WhatsApp para a reserva, mas o cliente já chegaria com as dúvidas sobre os ensaios esclarecidas. O que você acha de organizarmos esse material dessa forma?",
+  "input": "Hoje eu mando no WhatsApp um PDF com os tipos de ensaio e depois a pessoa conversa comigo para reservar. Uma página faria sentido?",
+  "courtesy": {
+    "id": "u6.0",
+    "path": "text",
+    "text": "Perfeito. ",
+    "role": "assertion",
+    "basis": "unsupported",
+    "reviewerClassification": null,
+    "commitment": "greeting",
+    "classification": "non_assertive",
+    "domain": "relationship",
+    "language": "non_assertive",
+    "evidence": [],
+    "reason": "Saudação de cortesia.",
+    "missingAction": "none",
+    "acceptable": true
+  }
+}
