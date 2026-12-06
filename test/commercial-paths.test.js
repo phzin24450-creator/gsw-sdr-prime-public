@@ -445,3 +445,38 @@ test('47599988663: comparar a rota existente e aceitar o pedido de proposta são
  assert.ok(premiseFindings(claimUnits({text:z.original}),[]).some(f=>f.code==='unauthorized_delivery'));
  assert.equal(turnTask({turnPurpose:'cold_outreach',latestMessage:x.input}).id,'contextual');
 });
+
+const photographyRound=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47644811342.json',import.meta.url)));
+test('47644811342: identifica a consequência sem base no argumento e na nota interna',()=>{
+ const [{candidate,input}]=photographyRound;
+ const register=[{kind:'client_statement',text:input}];
+ const findings=premiseFindings(claimUnits(candidate),register).filter(f=>f.code==='unverified_channel_change');
+ assert.ok(findings.some(f=>f.path==='text' && f.text.includes('WhatsApp focado apenas')));
+ assert.ok(findings.some(f=>f.path==='contactPlan.nextMove'));
+ const conditional='Se as pessoas já chegarem à página pelo seu perfil, ela pode substituir o envio manual do PDF.';
+ assert.deepEqual(premiseFindings(claimUnits({text:conditional}),register),[]);
+ assert.deepEqual(premiseFindings(claimUnits({text:"Só mudar o formato não vai substituir o envio manual."}),register),[]);
+});
+test('47644811342: remove só o compromisso final e submete o restante da proposta à revisão',async()=>{
+ const [comparison,proposal]=photographyRound;
+ const store=createStore();
+ store.ingest({phone,id:'initial',manual:true,text:'Sou a fotógrafa do estúdio. Faço ensaios de família e estou pensando numa página para apresentar meu trabalho.'});
+ store.ingest({phone,id:'1',manual:true,text:comparison.input});
+ store.ingest({phone,id:'2',manual:true,text:proposal.input});
+ const stages=[];
+ const original=proposal.candidate.text;
+ const closing='Vou finalizar os detalhes aqui e te envio a proposta em breve.';
+ const expected=original.slice(0,original.lastIndexOf(closing)).trim();
+ const result=await createReviewedDraft(store,phone,{manual:true,geminiApiKey:'fake'},async(_,o)=>{
+  const req=JSON.parse(o.body),review=!!req.generationConfig.responseSchema.properties.questionCount;
+  stages.push(review?'review':'generation');
+  const input=JSON.parse(req.contents[0].parts[0].text);
+  if(review)assert.equal(input.claimUnits.filter(u=>u.path==='text').map(u=>u.text).join(''),expected);
+  const data=review?{...fixture.review,...transportAudit(o)}:proposal.candidate;
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]});
+ });
+ assert.deepEqual(stages,['generation','review']);
+ assert.equal(result.draft.generationMeta.omittedClosing.text,closing);
+ assert.equal(result.draft.text,expected);
+ assert.equal(result.draft.status,'PENDING_REVIEW');
+});

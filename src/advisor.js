@@ -226,7 +226,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
       const retainsPurpose=task.id==='proposal'?/preparar (?:a |uma )?proposta/i.test(prefix):
         /(?:antes|antes de seguir)[^.!?]{0,50}(?:inscriç|formulário)/iu.test(prefix);
       const closing=last?.text.trim()||'';
-      const independentClosing=/^(?:assim que eu (?:concluir|finalizar)|dessa forma, voc[eê] mant[eé]m o (?:processo|fluxo) de inscriç)/iu.test(closing);
+      const independentClosing=/^(?:assim que eu (?:concluir|finalizar)|vou finalizar os detalhes (?:aqui )?e (?:te |lhe )?envio a proposta em breve[.!]?$|dessa forma, voc[eê] mant[eé]m o (?:processo|fluxo) de inscriç)/iu.test(closing);
       if(independentClosing && retainsPurpose && defects?.some(f=>['unsupported_supplier_role','unauthorized_delivery'].includes(f.code)) &&
          !/^(?:se|desde que|somente|exceto|mas|porém|a menos|isso depende)\b/iu.test(last.text.trim())){
         omittedClosing={text:last.text.trim(),reason:defects[0].reason};

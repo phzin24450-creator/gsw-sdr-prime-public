@@ -109,6 +109,13 @@ export function premiseFindings(units,register) {
  for(const u of units){
   const text=normalized(u.text);
   const finding=(code,reason,fragment=u.text)=>findings.push({code,id:u.id,path:u.path,text:fragment,reason});
+  // A change of medium does not establish how customers will find it.
+  const routeOutcome=/\b(?:substitui(?:r|ria)? (?:a necessidade d[eo] |o )?envio manual|deixando (?:o |seu |o seu )?whatsapp focado (?:apenas|somente))\b/.exec(text);
+  if(routeOutcome && !text.trimEnd().endsWith('?') &&
+     !/\b(?:nao|sem|talvez|poderia|pode)\b[^,.;!?]*$/.test(text.slice(0,routeOutcome.index)) &&
+     !/^(?:se |caso |desde que )/.test(text.trim()) &&
+     !sources.some(source=>normalized(source.text).trim()===text.trim()))
+   finding('unverified_channel_change','O formato da página não define como as pessoas chegarão até ela. Identifique a rota de acesso ou descreva o benefício como dependente dela.',u.text.slice(routeOutcome.index).trim());
   const guarantee=technicalPromise(u.text);
   if(guarantee)
    finding('unverified_supplier_compatibility','A preferência por manter o fornecedor não comprova viabilidade técnica. Preserve a preferência e deixe a implementação para confirmação.',guarantee);

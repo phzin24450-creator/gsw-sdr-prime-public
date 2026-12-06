@@ -23,3 +23,7 @@ Concluir infraestrutura de testes, sem clientes reais, para o GSW SDR PRIME Híb
 - Conta Meta for Developers, WhatsApp Business Account, número de teste e credenciais salvas no host.
 - API de IA válida, política de privacidade, regras de consentimento e limites de custo.
 - Integração oficial Prospecta caso o administrador ofereça documentação de API/webhooks.
+
+### Quando uma validação comercial reprovar
+
+Preferência de Pedro: antes de repetir chamadas, recuperar a resposta real, a evidência e o parecer do revisor. Reproduzir a falha localmente. Se o método anterior já falhou, testar uma correção diferente e verificar tanto a alegação indevida quanto uma mensagem válida que precisa passar. Quando a falha estiver em uma frase destacável, preservar o trecho útil e submetê-lo novamente à revisão completa. Registrar separadamente falhas de transporte, de revisão e de qualidade comercial. Usar a rodada real autorizada para avaliar o código corrigido, com limite definido e aprovação humana antes do uso.
