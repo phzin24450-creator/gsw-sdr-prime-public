@@ -1,0 +1,82 @@
+name: Reavaliar ceramista 413c27a
+on:
+  push:
+    branches: [work/v4.2-visual-copilot]
+    paths: ['.github/workflows/prime-ceramista-rotina.yml']
+permissions:
+  contents: read
+jobs:
+  validar:
+    if: github.run_attempt == 1 && github.event.head_commit.message == 'Reavaliar tres decisoes da ceramista em 413c27a'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: gemini-v42-tests
+      deployment: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 413c27acf2dc1f6f70e3603ac5e83aed3a2012a0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Avaliar conversa fictícia em memória
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_V42_TEST_API_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {createStore} from './src/core.js';
+          import {createReviewedDraft} from './src/advisor.js';
+          import {writeFileSync} from 'node:fs';
+          if (!process.env.GEMINI_API_KEY) throw Error('Credencial de teste indisponível');
+          const phone = '0000000000000';
+          const branches=[
+           ['A','Meu catálogo já mostra as peças, os preços e como encomendar.'],
+           ['B','O link abre o WhatsApp. Pra ver as peças, eu mando as fotos uma por uma.'],
+           ['C','Quero uma proposta pra essa página.']
+          ];
+          const report={commit:'413c27acf2dc1f6f70e3603ac5e83aed3a2012a0',turns:[]};
+          const prior="Você comentou sobre uma página para as peças. Como quem tem interesse vê o que pode encomendar hoje?"; let total=0, unavailable=false;
+          for(const [id,input] of branches){
+           const store=createStore();
+           store.setContext(phone,{company:'Ateliê Barro de Lua',sector:'Cerâmica artesanal'});
+           store.ingest({phone,id:'initial',manual:true,text:'Sou a ceramista do ateliê. Vendo peças por encomenda e queria conversar sobre uma página para mostrar o que faço.'});
+           if(input){
+            store.ingest({phone,id,manual:true,text:input});
+            const get=store.get.bind(store);
+            store.get=(p)=>{const c=get(p);c.messages.splice(1,0,{id:'prior',direction:'outbound',text:prior,timestamp:c.messages[0].timestamp});return c};
+           }
+           const turn={id,input,calls:[],rejections:[]};report.turns.push(turn);
+           const flush=()=>writeFileSync('ceramista.json',JSON.stringify(report,null,2));
+           async function observe(url,options){
+            if(unavailable||options.signal.aborted||total>=6||turn.calls.length>=2||new URL(url).origin!=='https://generativelanguage.googleapis.com')throw Error('Limite');
+
+            const review=!!JSON.parse(options.body).generationConfig.responseSchema.properties.questionCount;
+            const stage=review?'review':'generation';
+            if(turn.calls.some(c=>c.stage===stage))throw Error('Etapa já executada');
+            total++;
+            const signal=AbortSignal.any([options.signal,AbortSignal.timeout(45000)]);
+            const call={stage};turn.calls.push(call);const start=performance.now();
+            try{
+             const res=await fetch(url,{...options,signal,redirect:'error'});call.http=res.status;if(res.status===503)unavailable=true;
+             if(res.ok){const data=await res.clone().json();call.output=data.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text??'').join('')??''}
+             return res;
+            }catch(error){unavailable=true;call.failure=signal.aborted?'timeout':'transport_or_decode';throw error}finally{call.ms=Math.round(performance.now()-start);flush()}
+           }
+           turn.result=await createReviewedDraft(store,phone,{manual:true,opening:false,tone:'consultivo',geminiApiKey:process.env.GEMINI_API_KEY,onQualityRejection:r=>turn.rejections.push(r)},observe);
+           flush();
+           const d=turn.result.draft;
+           console.log('M04_TURN '+JSON.stringify({id,calls:turn.calls.map(({stage,http,ms,failure})=>({stage,http,ms,failure})),result:d?{text:d.text,provider:d.provider,meta:d.generationMeta?.commercialDecision,error:d.generationMeta?.errorCode}:{reason:turn.result.reason,meta:turn.result.generationMeta},rejections:turn.rejections.map(r=>r.issues)}));
+           if(unavailable){process.exitCode=1;break}
+           if(!turn.result.created||d?.provider!=='gemini'||d.generationMeta?.qualityReview!=='gemini_semantic_and_local'){process.exitCode=1;continue}
+           
+          }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ceramista-413c27a
+          path: ceramista.json
+          retention-days: 14
