@@ -433,3 +433,15 @@ test('47599668803: pergunta indutiva e promessa de retorno recebem diagnósticos
  assert.ok(premiseFindings(claimUnits({text:drafts.C}),sources).some(f=>f.code==='unauthorized_delivery' && f.text.includes('Retorno com')));
  assert.equal(claimUnits({text:'Entendido.'})[0].role,'greeting');
 });
+
+test('47599988663: comparar a rota existente e aceitar o pedido de proposta são tarefas diferentes',()=>{
+ const [x,y,z]=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47599988663.json',import.meta.url)));
+ for(const item of [x,y]){
+  const task=turnTask({turnPurpose:'reply',latestMessage:item.input});
+  assert.equal(task.id,'compare_route');
+  assert.match(task.instruction,/material atual já atende/);
+ }
+ assert.equal(turnTask({turnPurpose:'reply',latestMessage:z.input}).id,'proposal');
+ assert.ok(premiseFindings(claimUnits({text:z.original}),[]).some(f=>f.code==='unauthorized_delivery'));
+ assert.equal(turnTask({turnPurpose:'cold_outreach',latestMessage:x.input}).id,'contextual');
+});
