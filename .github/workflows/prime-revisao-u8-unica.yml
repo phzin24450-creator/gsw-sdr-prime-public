@@ -1,0 +1,100 @@
+name: Revisão única de C u8
+on:
+  push:
+    branches: [work/v4.2-visual-copilot]
+    paths: ['.github/workflows/prime-revisao-u8-unica.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  validar:
+    if: github.run_attempt == 1 && github.event.head_commit.message == 'Conferir u8 no parecer unico de C'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: gemini-v42-tests
+      deployment: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6fe0851b31c2b4de9fe414cbfe563fbf83af5480
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '15956627778'
+          run-id: '47577699902'
+          github-token: ${{ github.token }}
+          path: archived
+          merge-multiple: true
+      - name: Avaliar conversa fictícia em memória
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_V42_TEST_API_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {createStore} from './src/core.js';
+          import {createReviewedDraft} from './src/advisor.js';
+          import {readFileSync,writeFileSync} from 'node:fs';
+          if (!process.env.GEMINI_API_KEY) throw Error('Credencial de teste indisponível');
+          const phone = '0000000000000';
+          const branches=[
+
+           ['C','Entendi. Quero uma proposta para essa página.']
+          ];
+          const report={commit:'6fe0851b31c2b4de9fe414cbfe563fbf83af5480',turns:[]};
+          const archive=JSON.parse(readFileSync('archived/rota-lumen.json','utf8'));
+          if(archive.commit!=='180e596328c74b8268cafa4f95a4865aa2afe628')throw Error('Commit incompatível');
+          report.sourceRun='47577699902';
+          const prior="Compreendo que deseja manter a estrutura atual com sua agência. Uma landing page pode ser útil se o seu link de inscrição atual for apenas um formulário, pois ela permitiria apresentar os detalhes da turma de intensivo em um único local, antes da ação de inscrição. Para eu entender melhor se ela faz sentido para o seu caso, o link de inscrição que vocês usam hoje já contém as informações sobre o intensivo ou ele funciona apenas como um formulário de cadastro?"; let total=0, unavailable=false;
+          for(const [id,input] of branches){
+           const store=createStore();
+           store.setContext(phone,{company:'Rota Lumen Idiomas',sector:'Escola de idiomas'});
+           store.ingest({phone,id:'initial',manual:true,text:'Sou o responsável. Já temos um site e um link de inscrição para nosso intensivo de inglês para adultos. Vamos divulgar a próxima turma, mas não quero trocar o site nem a agência. Queria entender se uma landing page específica faria sentido.'});
+           if(input){
+            store.ingest({phone,id,manual:true,text:input});
+            const get=store.get.bind(store);
+            store.get=(p)=>{const c=get(p);c.messages.splice(1,0,{id:'prior',direction:'outbound',text:prior,timestamp:c.messages[0].timestamp});return c};
+           }
+           const turn={id,input,calls:[],rejections:[]};report.turns.push(turn);
+           const flush=()=>writeFileSync('rota-lumen.json',JSON.stringify(report,null,2));
+           const source=archive.turns.find(t=>t.id===id && t.input===input)?.calls[0];
+           if(source?.stage!=='repair'||source.http!==200||!JSON.parse(source.output).text)throw Error('Candidato ausente');
+           async function observe(url,options){
+            if(unavailable||options.signal.aborted||total>=1||turn.calls.length>=1||new URL(url).origin!=='https://generativelanguage.googleapis.com')throw Error('Limite');
+
+            const review=!!JSON.parse(options.body).generationConfig.responseSchema.properties.questionCount;
+            if(!turn.replayed){
+             if(review)throw Error('Ordem inesperada');
+             turn.replayed=true;
+             turn.original=source.output;
+             return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:source.output}]}}]});
+            }
+            if(!review)throw Error('Somente revisão autorizada');
+            const stage='review';
+            total++;
+            const signal=AbortSignal.any([options.signal,AbortSignal.timeout(45000)]);
+            const call={stage};turn.calls.push(call);const start=performance.now();
+            try{
+             const res=await fetch(url,{...options,signal,redirect:'error'});call.http=res.status;if(res.status===503)unavailable=true;
+             if(res.ok){const data=await res.clone().json();call.output=data.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text??'').join('')??''}
+             return res;
+            }catch(error){unavailable=true;call.failure=signal.aborted?'timeout':'transport_or_decode';throw error}finally{call.ms=Math.round(performance.now()-start);flush()}
+           }
+           turn.result=await createReviewedDraft(store,phone,{manual:true,opening:false,tone:'consultivo',geminiApiKey:process.env.GEMINI_API_KEY,onQualityRejection:r=>turn.rejections.push(r)},observe);
+           flush();
+           const d=turn.result.draft;
+           console.log('M04_TURN '+JSON.stringify({id,calls:turn.calls.map(({stage,http,ms,failure})=>({stage,http,ms,failure})),result:d?{text:d.text,provider:d.provider,meta:d.generationMeta?.commercialDecision,error:d.generationMeta?.errorCode}:{reason:turn.result.reason,meta:turn.result.generationMeta},rejections:turn.rejections.map(r=>r.issues)}));
+           if(unavailable){process.exitCode=1;break}
+           if(!turn.result.created||d?.provider!=='gemini'||d.generationMeta?.qualityReview!=='gemini_semantic_and_local'){process.exitCode=1;continue}
+           
+          }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rota-lumen-C-u8
+          path: rota-lumen.json
+          retention-days: 14
