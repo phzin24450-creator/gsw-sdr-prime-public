@@ -30,3 +30,11 @@ test('Actual full-round supplier guarantee is rejected locally before semantic r
  const d=files.find(x=>x.file==='objecao-fornecedor.json').data;
  assert.deepEqual(taskIssues(turnTask(d.input),d.generatedCandidates[0].text),['unverified_supplier_compatibility']);
 });
+
+test('Mirante 47733468699: enviar um link continua sendo envio individual',()=>{
+ const task=turnTask({turnPurpose:'reply',latestMessage:'Hoje mando um PDF. Uma página faria sentido?'});
+ assert.equal(task.id,'compare_route');
+ const original='Faz sentido sim. A principal diferença é que, em vez de você enviar o PDF manualmente, a landing page centraliza essas informações em um link que você pode compartilhar a qualquer momento. Assim, a pessoa consegue explorar os tipos de ensaio no tempo dela antes de te chamar para reservar. Como você costuma divulgar o seu trabalho hoje, seria em redes sociais ou apenas por indicação direta?';
+ assert.deepEqual(taskIssues(task,original),['same_delivery_presented_as_advantage']);
+ assert.deepEqual(taskIssues(task,'Para mandar pelo WhatsApp, eu manteria o PDF. Se quiser apresentar os ensaios no perfil e reunir ali o contato para reservas, uma página pode fazer sentido.'),[]);
+});

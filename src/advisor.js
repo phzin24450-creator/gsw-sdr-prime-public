@@ -101,8 +101,12 @@ const REVIEW_SCHEMA={type:'OBJECT',properties:{
  wrongIdentity:{type:'BOOLEAN'},repeatedQuestion:{type:'BOOLEAN'},pressureAfterRefusal:{type:'BOOLEAN'},genericApproach:{type:'BOOLEAN'},strategyConsistent:{type:'BOOLEAN'}},
  required:['claimAudit','quality','feedback','questionCount','unsupportedClaims','wrongIdentity','repeatedQuestion','pressureAfterRefusal','genericApproach','strategyConsistent']};
 async function semanticReview({assessment,prompt,apiKey,model,fetcher,trace,timeoutMs}) {
- const system=CLAIM_REVIEW_POLICY+'\n'+turnTask(JSON.parse(prompt.input)).instruction;
  const input=JSON.parse(prompt.input),units=claimUnits(assessment);
+ const task=turnTask(input);
+ const comparisonReview=task.id==='compare_route'
+  ? ' Na mensagem ao cliente, compare o que aconteceria enviando o PDF e enviando um link na mesma conversa. Se o ganho alegado desaparecer nesse teste e o texto não explicar em qual condição ele surgiria, marque messageQuality=revise e identifique a frase. Uma pergunta sobre o canal ou uma condição presente só no plano não corrige a afirmação. Uma recomendação de manter o material pode ser suficiente.'
+  : '';
+ const system=CLAIM_REVIEW_POLICY+'\n'+task.instruction+comparisonReview;
  const context={turnPurpose:input.turnPurpose,history:input.history,latestMessage:input.latestMessage,
   interlocutorDeclared:input.interlocutorDeclared,commercialSignals:input.commercialSignals,
   evidenceRegister:input.evidenceRegister.map(e=>({...e,scope:evidenceScope(e)}))};

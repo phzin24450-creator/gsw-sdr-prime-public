@@ -32,13 +32,21 @@ export function turnTask(input){
  if(input.turnPurpose==='reply' && /\b(?:pagina|site)\b/.test(latest) &&
     /\b(?:faz sentido|faria sentido|vale a pena)\b/.test(latest) &&
     /\b(?:pdf|catalogo|link|formulario)\b/.test(latest)){
-  return {id:'compare_route',instruction:'Explique uma vez quando o material atual já atende. Baseie a recomendação no lugar onde a pessoa encontraria a oferta. Se o contato ainda recebe tudo na mesma conversa, trocar o formato por si só não muda esse acesso. Apresente um uso concreto e condicional para a página fora dessa conversa, sem presumir canal existente, leitura, falta de tempo ou explicações repetidas. Use o vocabulário do cliente. Pare após dar o critério de decisão; faça pergunta apenas se ela esclarecer onde o material será divulgado.'};
+  return {id:'compare_route',instruction:'Explique uma vez quando o material atual já atende. Comece pela recomendação para a rotina que o cliente descreveu. Dê ao material atual o mesmo teste de acesso que à página: ambos podem ser enviados na conversa e ambos podem ser divulgados por link. Se o material já atende, diga que vale mantê-lo. Para justificar uma página, descreva o que ela poderia reunir ou permitir fazer naquele lugar e em que situação isso interessaria ao cliente. Não presuma que divulgar um link exige criar uma página. Baseie a recomendação no lugar onde a pessoa encontraria a oferta. Se o contato ainda recebe tudo na mesma conversa, trocar o formato por si só não muda esse acesso. Apresente um uso concreto e condicional para a página fora dessa conversa, sem presumir canal existente, leitura, falta de tempo ou explicações repetidas. Use o vocabulário do cliente. Pare após dar o critério de decisão; faça pergunta apenas se ela esclarecer onde o material será divulgado.'};
  }
  return {id:'contextual',instruction:'Responda ao último turno respeitando fatos, lacunas, recusas e estágio.'};
 }
 export function taskIssues(task,text,unknowns){
  const t=fold(text),issues=[];
  if(/(?:nota interna|recomendacao para (?:o operador|pedro))\s*:/.test(t))issues.push('private_note_in_copy');
+ if(task?.id==='compare_route'){
+  // Contrastar enviar um arquivo com poder enviar um link não estabelece outro acesso.
+  const replacement=/\b(?:em vez de|ao inves de|no lugar de) (?:voce |voces )?(?:ter que |precisar )?(?:enviar|mandar|compartilhar)\b[^.!?]{0,65}\b(?:pdf|arquivo|catalogo)\b/;
+  const manualLink=/\blink\b[^.!?]{0,50}\b(?:enviar|mandar|compartilhar)\b/;
+  if(t.split(/[.!?]/).some(sentence=>replacement.test(sentence) && manualLink.test(sentence) &&
+     !/\b(?:publicar|divulgar|publicado|divulgado|perfil|bio|anuncio|vitrine)\b/.test(sentence)))
+   issues.push('same_delivery_presented_as_advantage');
+ }
  if(task?.id==='existing_route' && /(?:vamos|quer|posso) (?:criar|montar|preparar) (?:outra |uma )?(?:landing page|pagina|proposta)/.test(t))issues.push('premature_offer');
  if(task?.id==='verify_route'&&/consider\w*|avali\w*.{0,70}(?:possibilidade|ter um|site proprio)|interesse.{0,40}(?:site|pagina)|faz sentido.{0,50}(?:site|pagina)/.test(t))issues.push('premature_offer');
  if(['respect_supplier','presentation_gap','proposal'].includes(task?.id)&&technicalPromise(text))issues.push('unverified_supplier_compatibility');
