@@ -38,3 +38,14 @@ test('Mirante 47733468699: enviar um link continua sendo envio individual',()=>{
  assert.deepEqual(taskIssues(task,original),['same_delivery_presented_as_advantage']);
  assert.deepEqual(taskIssues(task,'Para mandar pelo WhatsApp, eu manteria o PDF. Se quiser apresentar os ensaios no perfil e reunir ali o contato para reservas, uma página pode fazer sentido.'),[]);
 });
+
+test('Vértice: planejamento considera identidade, motivo e autoria sem impor saudação',()=>{
+ const task=turnTask(get('vertice-turma').input);
+ assert.equal(task.id,'verify_route');
+ assert.match(task.instruction,/ainda não conhece a PRIME/);
+ assert.match(task.instruction,/registro confirmar que ele o realizou/);
+ const copy='Aqui na PRIME, a gente cria páginas de divulgação. No anúncio da turma de fotografia noturna, o botão “Saiba mais” leva à lista geral de cursos. Onde quem se interessou encontra os detalhes dessa turma?';
+ assert.deepEqual(taskIssues(task,copy),[]);
+ assert.ok(taskIssues(task,'Vocês têm interesse em uma página?').includes('premature_offer'));
+ assert.doesNotMatch(turnTask({turnPurpose:'reply',latestMessage:'Quero uma proposta.'}).instruction,/ainda não conhece a PRIME/);
+});

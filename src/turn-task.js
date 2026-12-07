@@ -2,7 +2,12 @@ import {technicalPromise} from './claims.js';
 const fold=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 export function turnTask(input){
  const observation=fold(input.verifiedObservation);
- if(input.turnPurpose==='cold_outreach'&&/pode existir|desconhecid|outra rota|nao localizou|nao identificou/.test(observation))return {id:'verify_route',instruction:'TAREFA DESTE TURNO: descobrir onde o cliente apresenta o conteúdo observado. Identifique Pedro/PRIME, cite somente o detalhe observado e faça uma pergunta sobre a rota EXISTENTE. Não perguntar se considera/avalia/quer construir site. Não afirmar problema, concentração, exclusividade nem ausência. contactReason registra somente a observação, sem concluir dificuldade.'};
+ if(input.turnPurpose==='cold_outreach' && observation){
+  const connection='Primeiro contato: dê contexto cedo a quem ainda não conhece a PRIME. Identifique brevemente quem escreve e, quando necessário, o que a PRIME faz. Ligue a observação verificada à decisão que interessa ao destinatário. A ordem é livre; não imponha saudação, nome próprio ou apresentação decorada. Se o registro só descreve o destino de um botão, descreva o destino. Atribua o clique a Pedro apenas quando o registro confirmar que ele o realizou.';
+  if(/pode existir|desconhecid|outra rota|nao localizou|nao identificou/.test(observation))
+   return {id:'verify_route',instruction:connection+' Descubra onde o interessado encontra os detalhes da oferta observada. Faça uma pergunta sobre o caminho existente. Não presuma ausência, exclusividade, dificuldade ou perda de clientes. contactReason registra a observação e por que ela justifica a conversa.'};
+  return {id:'cold_observation',instruction:connection+' Avalie se há motivo específico para conversar. Se faltar relevância, recomende pesquisa ou encerramento.'};
+ }
  const latest=fold(input.latestMessage);
  if(input.turnPurpose==='reply' && /^(?:agora |isso )?nao e prioridade[.! ]*$/.test(latest))
   return {id:'pause',recommendation:'NÃO PROPOR',instruction:'A prioridade mudou. Acolha e encerre este turno sem nova oferta, agenda ou pressão.'};

@@ -106,7 +106,10 @@ async function semanticReview({assessment,prompt,apiKey,model,fetcher,trace,time
  const comparisonReview=task.id==='compare_route'
   ? ' Na mensagem ao cliente, compare o que aconteceria enviando o PDF e enviando um link na mesma conversa. Se o ganho alegado desaparecer nesse teste e o texto não explicar em qual condição ele surgiria, marque messageQuality=revise e identifique a frase. Uma pergunta sobre o canal ou uma condição presente só no plano não corrige a afirmação. Se o texto prevê o que o interessado já viu ou sabe ao entrar em contato, verifique se há evidência desse comportamento. O futuro do pretérito sozinho não torna a alegação uma capacidade da página. Ao auditar uma função ou conclusão condicional, registre a fonte literal em cada parte, mesmo quando a frase anterior já a citou. Avalie se a fala do cliente sustenta o objetivo declarado no plano. Confira também a decisão privada: se o interesse em outro acesso ainda precisa ser confirmado, a recomendação é INVESTIGAR. Se houver pergunta, ela deve esclarecer esse interesse; saber quem indicou o estúdio não resolve a decisão. Uma recomendação de manter o material pode ser suficiente.'
   : '';
- const system=CLAIM_REVIEW_POLICY+'\n'+task.instruction+comparisonReview;
+ const openingReview=input.turnPurpose==='cold_outreach'
+  ? ' Avalie separadamente quem escreve, o motivo verificável e a relevância da próxima decisão. Confira a autoria de ações pessoais como clicar: saber o destino de um link não prova quem o abriu. Se houver falha, cite o trecho e indique a menor correção em feedback. Aceite diferentes ordens e formas de apresentação quando a conexão estiver clara. Uma página específica talvez já exista em outro endereço.'
+  : '';
+ const system=CLAIM_REVIEW_POLICY+'\n'+task.instruction+comparisonReview+openingReview;
  const context={turnPurpose:input.turnPurpose,history:input.history,latestMessage:input.latestMessage,
   interlocutorDeclared:input.interlocutorDeclared,commercialSignals:input.commercialSignals,
   evidenceRegister:input.evidenceRegister.map(e=>({...e,scope:evidenceScope(e)}))};
