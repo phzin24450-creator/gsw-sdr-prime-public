@@ -104,7 +104,7 @@ async function semanticReview({assessment,prompt,apiKey,model,fetcher,trace,time
  const input=JSON.parse(prompt.input),units=claimUnits(assessment);
  const task=turnTask(input);
  const comparisonReview=task.id==='compare_route'
-  ? ' Na mensagem ao cliente, compare o que aconteceria enviando o PDF e enviando um link na mesma conversa. Se o ganho alegado desaparecer nesse teste e o texto não explicar em qual condição ele surgiria, marque messageQuality=revise e identifique a frase. Uma pergunta sobre o canal ou uma condição presente só no plano não corrige a afirmação. Ao auditar uma função ou conclusão condicional, registre a fonte literal em cada parte, mesmo quando a frase anterior já a citou. Avalie se a fala do cliente sustenta o objetivo declarado no plano. Confira também a decisão privada: se o interesse em outro acesso ainda precisa ser confirmado, a recomendação é INVESTIGAR. Se houver pergunta, ela deve esclarecer esse interesse; saber quem indicou o estúdio não resolve a decisão. Uma recomendação de manter o material pode ser suficiente.'
+  ? ' Na mensagem ao cliente, compare o que aconteceria enviando o PDF e enviando um link na mesma conversa. Se o ganho alegado desaparecer nesse teste e o texto não explicar em qual condição ele surgiria, marque messageQuality=revise e identifique a frase. Uma pergunta sobre o canal ou uma condição presente só no plano não corrige a afirmação. Se o texto prevê o que o interessado já viu ou sabe ao entrar em contato, verifique se há evidência desse comportamento. O futuro do pretérito sozinho não torna a alegação uma capacidade da página. Ao auditar uma função ou conclusão condicional, registre a fonte literal em cada parte, mesmo quando a frase anterior já a citou. Avalie se a fala do cliente sustenta o objetivo declarado no plano. Confira também a decisão privada: se o interesse em outro acesso ainda precisa ser confirmado, a recomendação é INVESTIGAR. Se houver pergunta, ela deve esclarecer esse interesse; saber quem indicou o estúdio não resolve a decisão. Uma recomendação de manter o material pode ser suficiente.'
   : '';
  const system=CLAIM_REVIEW_POLICY+'\n'+task.instruction+comparisonReview;
  const context={turnPurpose:input.turnPurpose,history:input.history,latestMessage:input.latestMessage,
@@ -255,6 +255,18 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
       }
     }
     let localFindings=assessment?premiseFindings(claimUnits({...assessment,text}),register):[];
+    const omittedReading=[];
+    if(task.id==='compare_route'){
+      for(const finding of localFindings.filter(f=>f.code==='unverified_prior_reading' && f.path==='text')){
+        // Only detach an independent outcome from a complete presentation clause.
+        const clause=/, (?:e|mas) (?:a pessoa|o cliente|o interessado) (?:chegaria|entraria) [^,;.!?]+(?=[.!](?:\s|$))/iu.exec(finding.text);
+        if(clause && /\b(?:link|endereço|página)\b/iu.test(finding.text.slice(0,clause.index))){
+          text=text.replace(finding.text,finding.text.replace(clause[0],''));
+          omittedReading.push({...finding,text:clause[0]});
+        }
+      }
+      if(omittedReading.length)localFindings=premiseFindings(claimUnits({...assessment,text}),register);
+    }
     // A separate closing sentence can add an unrequested obligation or supplier role.
     // Remove only that sentence and send the resulting copy through the full reviewer.
     let omittedClosing=null;
@@ -359,7 +371,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
       noteCorrections.push(semantic.noteCorrection);
       commercialDecision.contactPlan.changeCondition='Confirmar os detalhes de implementação antes de fechar o escopo.';
     }
-    return {text,provider:'gemini',generationMeta:{provider:'gemini',model,status:'success',...(omittedQuestionPremise?{omittedQuestionPremise}:{}),...(omittedChannelOutcome?{omittedChannelOutcome}:{}),...(omittedCompatibility?{omittedCompatibility}:{}),...(omittedClosing?{omittedClosing}:{}),...(omittedScope?{omittedScope}:{}),...(noteCorrections.length?{noteCorrections}:{}),durationMs:Date.now()-started,qualityReview:semantic?'gemini_semantic_and_local':'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
+    return {text,provider:'gemini',generationMeta:{provider:'gemini',model,status:'success',...(omittedReading.length?{omittedReading}:{}),...(omittedQuestionPremise?{omittedQuestionPremise}:{}),...(omittedChannelOutcome?{omittedChannelOutcome}:{}),...(omittedCompatibility?{omittedCompatibility}:{}),...(omittedClosing?{omittedClosing}:{}),...(omittedScope?{omittedScope}:{}),...(noteCorrections.length?{noteCorrections}:{}),durationMs:Date.now()-started,qualityReview:semantic?'gemini_semantic_and_local':'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
   }catch(error){const failure=error instanceof GenerationError?error:new GenerationError(error.name==='AbortError'?'timeout':'network_error');failure.stage??=stage;failure.telemetry=trace;throw failure}
 }
 

@@ -1,0 +1,53 @@
+[
+  {
+    "input": "Hoje eu mando no WhatsApp um PDF com os tipos de ensaio e depois a pessoa conversa comigo para reservar. Uma página faria sentido?",
+    "candidate": {
+      "contactPlan": {
+        "action": "draft",
+        "strength": "plausible",
+        "service": "landing_page",
+        "evidenceRefs": [
+          "inbound:1"
+        ],
+        "recommendation": "AVANÇAR",
+        "changeCondition": "A mudança ocorre se você desejar que o material esteja disponível para consulta antes do início da conversa, em vez de depender do envio manual do PDF.",
+        "buyerTask": "Apresentar tipos de ensaio de família e realizar reservas.",
+        "contactReason": "A cliente questionou se uma página faria sentido considerando que hoje ela envia um PDF via WhatsApp para apresentar o trabalho.",
+        "pageRole": "Reunir os tipos de ensaio em um link fixo, permitindo que o cliente interessado consulte as informações de forma independente antes de iniciar o contato.",
+        "nextMove": "Explicar a diferença de acesso entre o PDF e a página, e perguntar se ela prefere que o material seja consultável antes do contato.",
+        "researchNeeded": ""
+      },
+      "strategy": "esclarecimento",
+      "interlocutor": "Fotógrafa do Estúdio Mirante",
+      "unknowns": [
+        "preferência sobre a disponibilidade do material antes do contato"
+      ],
+      "text": "Se o seu objetivo for permitir que a pessoa consulte os detalhes e tipos de ensaio por conta própria, antes mesmo de falar com você, uma landing page funciona como um link fixo. Hoje, o PDF depende de você enviar o arquivo na conversa. Com uma página, você teria um endereço para compartilhar que reúne essas informações, e a pessoa chegaria na conversa já tendo visto o que você oferece. Faz sentido para você que o material esteja acessível assim, ou prefere manter o envio manual conforme a demanda?"
+    }
+  },
+  {
+    "input": "Quero uma proposta para uma página com os tipos de ensaio e um contato para reservas.",
+    "candidate": {
+      "contactPlan": {
+        "action": "draft",
+        "strength": "strong",
+        "service": "landing_page",
+        "evidenceRefs": [
+          "inbound:1",
+          "inbound:2"
+        ],
+        "recommendation": "AVANÇAR",
+        "changeCondition": "Nenhuma; o escopo solicitado (apresentação de ensaios e contato para reserva) é claro e suficiente para a proposta.",
+        "buyerTask": "apresentar tipos de ensaio e receber contatos para reserva",
+        "contactReason": "A cliente deseja uma proposta para uma página que substitua o envio manual de PDF, centralizando a apresentação dos ensaios e o fluxo de reserva.",
+        "pageRole": "apresentar visualmente os tipos de ensaio e oferecer um caminho direto para reserva",
+        "nextMove": "preparar a proposta comercial detalhando a estrutura da página para os ensaios e o link de contato",
+        "researchNeeded": ""
+      },
+      "strategy": "encerramento",
+      "interlocutor": "Fotógrafa do Estúdio Mirante",
+      "unknowns": [],
+      "text": "Perfeito. Vou preparar a proposta da sua landing page focada em apresentar seus tipos de ensaio e direcionar o contato para reserva, substituindo o envio do PDF. Retorno em breve com os detalhes."
+    }
+  }
+]

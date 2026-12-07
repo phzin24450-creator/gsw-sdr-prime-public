@@ -134,6 +134,11 @@ export function premiseFindings(units,register) {
      !/^(?:se |caso |desde que )/.test(text.trim()) &&
      !sources.some(source=>normalized(source.text).trim()===text.trim()))
    finding('unverified_channel_change','O formato da página não define como as pessoas chegarão até ela. Identifique a rota de acesso ou descreva o benefício como dependente dela.',u.text.slice(routeOutcome.index).trim());
+  const arrival=/\b(?:cheguem?|chega(?:m|ria[m]?|ra[o]?)?|entra(?:m|ria[m]?|ra[o]?)?|inicia(?:m|ria[m]?|ra[o]?)?)\b[^,;.!?]{0,60}\b(?:ja (?:tendo (?:visto|lido|consultado)|conhecendo|sabendo)|(?:com|de posse d[eo]) (?:as |os )?(?:informacoes|detalhes) em mente)\b/.exec(text);
+  if(arrival && !/\b(?:pode[m]?|poderia[m]?|talvez|nao)\s+$/.test(text.slice(0,arrival.index)) &&
+     !/\b(?:se|caso|quem) (?:a pessoa |o cliente )?(?:ler|consultar|leu|consultou)\b/.test(text) &&
+     !sources.some(source=>normalized(source.text).trim()===text.trim()))
+   finding('unverified_prior_reading','A página permite consultar o conteúdo. É preciso evidência própria para afirmar o que a pessoa já viu ou sabe ao entrar em contato.');
   const assumedReading=/\bja (?:tera|terao) (?:visto|lido|consultado)\b/.exec(text);
   const assumedExplanation=/\b(?:poupar|economizar) (?:o |seu |o seu )?tempo de explicar tudo do zero\b/.exec(text);
   for(const premise of [assumedReading,assumedExplanation]){
