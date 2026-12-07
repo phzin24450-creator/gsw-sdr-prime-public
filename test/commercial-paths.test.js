@@ -756,3 +756,22 @@ test('47753808837: comparação circular e promessa separada no último período
  assert.equal(result.draft.generationMeta.qualityReview,'gemini_semantic_and_local');
  assert.equal(result.draft.generationMeta.omittedClosing.text,'Assim que eu organizar os detalhes, te envio por aqui.');
 });
+
+const miranteNotes=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47754010656.json',import.meta.url)));
+for(const [i,turn] of miranteNotes.entries())test('47754010656: revisão recebe a nota corrigida do turno '+i,async()=>{
+ const store=createStore();
+ const messages=['Sou a fotógrafa do estúdio.',...miranteNotes.slice(0,i+1).map(t=>t.input)];
+ messages.forEach((text,index)=>store.ingest({phone,id:String(index),text,manual:true}));
+ let reviewedPlan;
+ const result=await createReviewedDraft(store,phone,{manual:true,geminiApiKey:'fake',allowQualityRepair:false},async(_,o)=>{
+  const req=JSON.parse(o.body);
+  const review=!!req.generationConfig.responseSchema.properties.questionCount;
+  if(review)reviewedPlan=JSON.parse(req.contents[0].parts[0].text).decision.contactPlan;
+  const data=review?{...fixture.review,...transportAudit(o)}:turn.candidate;
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]});
+ });
+ assert.equal(reviewedPlan.recommendation,i===0?'INVESTIGAR':'AVANÇAR');
+ if(i===1)assert.match(reviewedPlan.changeCondition,/proposta inicial.*implementação/);
+ assert.deepEqual(result.draft.generationMeta.commercialDecision.contactPlan,reviewedPlan);
+ assert.ok(result.draft.generationMeta.noteCorrections.some(f=>f.path===(i===0?'contactPlan.recommendation':'contactPlan.changeCondition')));
+});

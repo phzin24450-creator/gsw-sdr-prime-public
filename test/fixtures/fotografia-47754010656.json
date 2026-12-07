@@ -1,0 +1,53 @@
+[
+  {
+    "input": "Hoje eu mando no WhatsApp um PDF com os tipos de ensaio e depois a pessoa conversa comigo para reservar. Uma página faria sentido?",
+    "candidate": {
+      "contactPlan": {
+        "action": "draft",
+        "strength": "plausible",
+        "service": "landing_page",
+        "evidenceRefs": [
+          "inbound:1"
+        ],
+        "recommendation": "AVANÇAR",
+        "changeCondition": "Se você deseja que essas informações estejam acessíveis antes mesmo da pessoa te chamar no WhatsApp.",
+        "buyerTask": "Apresentar tipos de ensaio e portfólio para potenciais clientes.",
+        "contactReason": "A fotógrafa utiliza um PDF enviado manualmente pelo WhatsApp e questionou se uma página faria sentido para o seu trabalho.",
+        "pageRole": "Uma landing page poderia reunir os tipos de ensaio e o portfólio, servindo como uma vitrine consultável por qualquer pessoa interessada, antes de um primeiro contato direto.",
+        "nextMove": "Verificar se ela pretende utilizar um link em canais onde as pessoas chegam antes de iniciar a conversa, como na biografia de redes sociais.",
+        "researchNeeded": ""
+      },
+      "strategy": "valor",
+      "interlocutor": "Fotógrafa do Estúdio Mirante",
+      "unknowns": [
+        "interesse em disponibilizar o material publicamente antes do primeiro contato"
+      ],
+      "text": "Se o envio do PDF pelo WhatsApp funciona bem para o seu atendimento atual, vale mantê-lo, pois é uma forma direta de passar as informações. A página faz sentido se você quiser que esse conteúdo esteja disponível para consulta antes mesmo da pessoa te chamar. Por exemplo, se você tiver um link na biografia das suas redes sociais, alguém interessado pode conhecer os tipos de ensaio e o seu trabalho sem precisar solicitar o arquivo primeiro. Você costuma receber pessoas que ainda não te conhecem ou o contato é sempre por indicação?"
+    }
+  },
+  {
+    "input": "Quero uma proposta para uma página com os tipos de ensaio e um contato para reservas.",
+    "candidate": {
+      "contactPlan": {
+        "action": "draft",
+        "strength": "strong",
+        "service": "landing_page",
+        "evidenceRefs": [
+          "inbound:1",
+          "inbound:2"
+        ],
+        "recommendation": "AVANÇAR",
+        "changeCondition": "Nenhuma alteração necessária; o escopo está claro e o pedido de proposta foi formalizado.",
+        "buyerTask": "Organizar a apresentação dos tipos de ensaio e o fluxo de reserva em uma página.",
+        "contactReason": "A cliente utiliza um PDF enviado via WhatsApp para apresentar os ensaios e deseja uma página para centralizar essas informações e o contato para reserva.",
+        "pageRole": "Apresentar os tipos de ensaio de fotografia de família e disponibilizar um canal direto para reservas.",
+        "nextMove": "Preparar a proposta comercial baseada na estrutura de landing page para o Estúdio Mirante.",
+        "researchNeeded": ""
+      },
+      "strategy": "autorizacao",
+      "interlocutor": "Fotógrafa do Estúdio Mirante",
+      "unknowns": [],
+      "text": "Perfeito. Vou preparar a proposta para a sua landing page, organizando os tipos de ensaio e o canal de reserva como você descreveu. Retorno em breve com os detalhes."
+    }
+  }
+]
