@@ -1,0 +1,19 @@
+{
+  "input": "Hoje eu mando no WhatsApp um PDF com os tipos de ensaio e depois a pessoa conversa comigo para reservar. Uma página faria sentido?",
+  "claim": {
+    "id": "u9.0",
+    "path": "text",
+    "text": "Isso pode poupar o tempo de explicar detalhes básicos repetidamente. ",
+    "role": "assertion",
+    "basis": "unsupported",
+    "reviewerClassification": null,
+    "commitment": "functional_proposal",
+    "classification": "admissible_inference",
+    "domain": "outcome",
+    "language": "conditional",
+    "evidence": [],
+    "reason": "Proposta de benefício funcional, não garantia de resultado.",
+    "missingAction": "none",
+    "acceptable": true
+  }
+}

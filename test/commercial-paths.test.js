@@ -716,3 +716,11 @@ test('47723259692: o revisor recebe a proposta original sem os dois compromissos
  assert.equal(result.draft.generationMeta.omittedClosing.text,'Retorno em breve com os detalhes.');
  assert.equal(result.draft.status,'PENDING_REVIEW');
 });
+
+test('47725035056: aprovação sem evidência não autoriza inferir explicações repetidas',async()=>{
+ const {auditClaims}=await import('../src/claims.js');
+ const {input,claim}=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47725035056.json',import.meta.url)));
+ const unit={id:claim.id,path:claim.path,text:claim.text};
+ const result=auditClaims([unit],[claim],[{id:'inbound:1',kind:'client_statement',text:input}]);
+ assert.ok(result.findings.some(f=>f.code==='unbounded_inference' && f.text===claim.text));
+});
