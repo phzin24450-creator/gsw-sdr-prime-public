@@ -1,0 +1,80 @@
+name: Validar comparação e proposta do Estúdio Mirante
+on:
+  push:
+    branches: [work/v4.2-visual-copilot]
+    paths: ['.github/workflows/prime-fotografia-acesso-2da4018.yml']
+permissions:
+  contents: read
+jobs:
+  validar:
+    if: github.run_attempt == 1 && github.event.head_commit.message == 'Validar dois turnos de fotografia em 2da4018'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: gemini-v42-tests
+      deployment: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2da40185a9716e32cf9e1b6f8cc195a8824d4449
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Avaliar conversa fictícia em memória
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_V42_TEST_API_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {writeFileSync} from 'node:fs';
+          if (!process.env.GEMINI_API_KEY) throw Error('Credencial de teste indisponível');
+          const phone = '0000000000000';
+          const inputManual='Hoje eu mando no WhatsApp um PDF com os tipos de ensaio e depois a pessoa conversa comigo para reservar. Uma página faria sentido?';
+          const inputProposta='Quero uma proposta para uma página com os tipos de ensaio e um contato para reservas.';
+          const report={turns:[]}; let total=0, unavailable=false;
+          const prior='Como as pessoas conhecem os tipos de ensaio e reservam hoje?';
+          for(const [id,dir,input] of [['comparacao','.',inputManual],['proposta','.',inputProposta]]){
+           const {createStore}=await import(dir+'/src/core.js');
+           const {createReviewedDraft}=await import(dir+'/src/advisor.js');
+           const store=createStore();
+           store.setContext(phone,{company:'Estúdio Mirante',sector:'Fotografia de família'});
+           store.ingest({phone,id:'initial',manual:true,text:'Sou a fotógrafa do estúdio. Faço ensaios de família e estou pensando numa página para apresentar meu trabalho.'});
+           if(input){
+            if(id==='proposta')store.ingest({phone,id:'contexto',manual:true,text:inputManual});
+            store.ingest({phone,id,manual:true,text:input});
+            const get=store.get.bind(store);
+            store.get=(p)=>{const c=get(p);if(!c.messages.some(m=>m.id==='prior'))c.messages.splice(1,0,{id:'prior',direction:'outbound',text:prior,timestamp:c.messages[0].timestamp});return c};
+           }
+           const turn={id,input,commit:'2da40185a9716e32cf9e1b6f8cc195a8824d4449',calls:[],rejections:[]};report.turns.push(turn);
+           const flush=()=>writeFileSync('fotografia.json',JSON.stringify(report,null,2));
+           async function observe(url,options){
+            if(unavailable||options.signal.aborted||total>=4||turn.calls.length>=2||new URL(url).origin!=='https://generativelanguage.googleapis.com')throw Error('Limite');
+
+            const review=!!JSON.parse(options.body).generationConfig.responseSchema.properties.questionCount;
+            const stage=review?'review':'generation';
+            if(turn.calls.some(c=>c.stage===stage))throw Error('Etapa já executada');
+            total++;
+            const signal=AbortSignal.any([options.signal,AbortSignal.timeout(45000)]);
+            const call={stage};turn.calls.push(call);const start=performance.now();
+            try{
+             const res=await fetch(url,{...options,signal,redirect:'error'});call.http=res.status;if(res.status===503)unavailable=true;
+             if(res.ok){const data=await res.clone().json();call.output=data.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text??'').join('')??''}
+             return res;
+            }catch(error){unavailable=true;call.failure=signal.aborted?'timeout':'transport_or_decode';throw error}finally{call.ms=Math.round(performance.now()-start);flush()}
+           }
+           turn.result=await createReviewedDraft(store,phone,{manual:true,allowQualityRepair:false,opening:false,tone:'consultivo',geminiApiKey:process.env.GEMINI_API_KEY,onQualityRejection:r=>turn.rejections.push(r)},observe);
+           flush();
+           const d=turn.result.draft;
+           console.log('M04_TURN '+JSON.stringify({id,calls:turn.calls.map(({stage,http,ms,failure})=>({stage,http,ms,failure})),result:d?{text:d.text,provider:d.provider,meta:d.generationMeta?.commercialDecision,error:d.generationMeta?.errorCode}:{reason:turn.result.reason,meta:turn.result.generationMeta},rejections:turn.rejections.map(r=>r.issues)}));
+           if(unavailable){process.exitCode=1;break}
+           if(!turn.result.created||d?.provider!=='gemini'||d.generationMeta?.qualityReview!=='gemini_semantic_and_local'){process.exitCode=1;continue}
+           
+          }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fotografia-rotina-2da4018
+          path: fotografia.json
+          retention-days: 14
