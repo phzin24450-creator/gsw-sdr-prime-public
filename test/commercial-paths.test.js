@@ -742,3 +742,17 @@ test('47753591124: a proposta não herda uma decisão de substituir o PDF',async
  assert.deepEqual(stages,['generation','review'],JSON.stringify(result));
  assert.equal(result.draft.generationMeta.commercialDecision.contactPlan.contactReason,proposal.input);
 });
+
+test('47753808837: comparação circular e promessa separada no último período',async()=>{
+ const [comparison,proposal]=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47753808837.json',import.meta.url)));
+ assert.ok(taskIssues(turnTask({turnPurpose:'reply',latestMessage:comparison.input}),comparison.candidate.text).includes('same_delivery_presented_as_advantage'));
+ const store=createStore();
+ for(const [i,text] of ['Sou a fotógrafa do estúdio.',comparison.input,proposal.input].entries())store.ingest({phone,id:String(i),text,manual:true});
+ const result=await createReviewedDraft(store,phone,{manual:true,geminiApiKey:'fake',allowQualityRepair:false},async(_,o)=>{
+  const req=JSON.parse(o.body);
+  const data=req.generationConfig.responseSchema.properties.questionCount?{...fixture.review,...transportAudit(o)}:proposal.candidate;
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]});
+ });
+ assert.equal(result.draft.generationMeta.qualityReview,'gemini_semantic_and_local');
+ assert.equal(result.draft.generationMeta.omittedClosing.text,'Assim que eu organizar os detalhes, te envio por aqui.');
+});
