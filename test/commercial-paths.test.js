@@ -791,3 +791,21 @@ test('47757667624: oportunidade forte sem objetivo confirmado continua em invest
  assert.equal(reviewed.recommendation,'INVESTIGAR');
  assert.ok(result.generationMeta.repairFindings.some(f=>f.code==='unbounded_inference'));
 });
+
+const channelRound=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47757999744.json',import.meta.url)));
+for(const [i,candidate] of channelRound.candidates.entries())test('47757999744: revisão integral sem promessa acessória de canal '+i,async()=>{
+ const store=createStore();
+ ['Sou a fotógrafa do estúdio.',channelRound.input].forEach((text,index)=>store.ingest({phone,id:String(index),text,manual:true}));
+ let reviewed;
+ const result=await createReviewedDraft(store,phone,{manual:true,geminiApiKey:'fake',allowQualityRepair:false},async(_,o)=>{
+  const req=JSON.parse(o.body);
+  const review=!!req.generationConfig.responseSchema.properties.questionCount;
+  if(review)reviewed=JSON.parse(req.contents[0].parts[0].text).draft.text;
+  const data=review?{...fixture.review,...transportAudit(o)}:candidate;
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]});
+ });
+ const removed=result.draft.generationMeta.omittedChannelOutcome.text;
+ assert.equal(reviewed,candidate.text.replace(removed,'.'));
+ assert.equal(result.draft.text,reviewed);
+ assert.equal(result.draft.generationMeta.commercialDecision.contactPlan.recommendation,'INVESTIGAR');
+});

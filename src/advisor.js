@@ -236,6 +236,17 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
         text=text.slice(0,match.index)+text.slice(match.index+match[0].length);
       }
     }
+    // Remove only a detachable outcome that assigns an exclusive role to WhatsApp.
+    // Keep the model's own description of the page and review the full remaining message.
+    let omittedChannelOutcome=null;
+    if(task.id==='compare_route'){
+      const outcome=/, deixando (?:o |seu |o seu )?WhatsApp (?:reservado|focado) (?:apenas|somente) (?:para |na |no )(?:o fechamento da |a |o )?(?:reserva|agendamento)[.!](?=\s|$)/iu;
+      const match=outcome.exec(text);
+      if(match && !register.some(e=>e.kind==='client_statement' && e.text.toLowerCase().includes(match[0].slice(2,-1).toLowerCase()))){
+        omittedChannelOutcome={text:match[0],reason:'Disponibilizar o material não torna o WhatsApp exclusivo para reservas.'};
+        text=text.slice(0,match.index)+'.'+text.slice(match.index+match[0].length);
+      }
+    }
     let localFindings=assessment?premiseFindings(claimUnits({...assessment,text}),register):[];
     // A separate closing sentence can add an unrequested obligation or supplier role.
     // Remove only that sentence and send the resulting copy through the full reviewer.
@@ -341,7 +352,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
       noteCorrections.push(semantic.noteCorrection);
       commercialDecision.contactPlan.changeCondition='Confirmar os detalhes de implementação antes de fechar o escopo.';
     }
-    return {text,provider:'gemini',generationMeta:{provider:'gemini',model,status:'success',...(omittedCompatibility?{omittedCompatibility}:{}),...(omittedClosing?{omittedClosing}:{}),...(omittedScope?{omittedScope}:{}),...(noteCorrections.length?{noteCorrections}:{}),durationMs:Date.now()-started,qualityReview:semantic?'gemini_semantic_and_local':'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
+    return {text,provider:'gemini',generationMeta:{provider:'gemini',model,status:'success',...(omittedChannelOutcome?{omittedChannelOutcome}:{}),...(omittedCompatibility?{omittedCompatibility}:{}),...(omittedClosing?{omittedClosing}:{}),...(omittedScope?{omittedScope}:{}),...(noteCorrections.length?{noteCorrections}:{}),durationMs:Date.now()-started,qualityReview:semantic?'gemini_semantic_and_local':'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
   }catch(error){const failure=error instanceof GenerationError?error:new GenerationError(error.name==='AbortError'?'timeout':'network_error');failure.stage??=stage;failure.telemetry=trace;throw failure}
 }
 

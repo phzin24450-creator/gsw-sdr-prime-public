@@ -1,0 +1,51 @@
+{
+  "input": "Hoje eu mando no WhatsApp um PDF com os tipos de ensaio e depois a pessoa conversa comigo para reservar. Uma página faria sentido?",
+  "candidates": [
+    {
+      "contactPlan": {
+        "action": "draft",
+        "strength": "plausible",
+        "service": "landing_page",
+        "evidenceRefs": [
+          "inbound:0",
+          "inbound:1"
+        ],
+        "recommendation": "AVANÇAR",
+        "changeCondition": "Se o objetivo for permitir que interessados consultem os tipos de ensaio antes do contato inicial, o PDF pode ser substituído por uma página com as mesmas informações.",
+        "buyerTask": "Apresentar tipos de ensaio de fotografia de família.",
+        "contactReason": "O cliente utiliza PDF via WhatsApp para apresentar o trabalho e questionou se uma página faria sentido para essa rotina.",
+        "pageRole": "Reunir os tipos de ensaio e orientar sobre o próximo passo de reserva em um link acessível antes da conversa.",
+        "nextMove": "Apresentar a função da página para o objetivo de consulta prévia e verificar se o cliente deseja disponibilizar o material nesse formato.",
+        "researchNeeded": ""
+      },
+      "strategy": "valor",
+      "interlocutor": "Fotógrafa do Estúdio Mirante",
+      "unknowns": [],
+      "text": "O PDF que você envia hoje funciona bem para apresentar os ensaios, e ele pode continuar sendo uma alternativa. Uma página faria sentido se você quiser que as pessoas consultem esses detalhes antes de te chamar, deixando o seu WhatsApp reservado apenas para o fechamento da reserva. Se essa autonomia de consulta for algo que você busca, podemos estruturar uma página com os tipos de ensaio e o próximo passo para o agendamento. Você tem interesse em disponibilizar essas informações de forma pública antes do primeiro contato?"
+    },
+    {
+      "contactPlan": {
+        "action": "draft",
+        "strength": "plausible",
+        "service": "landing_page",
+        "evidenceRefs": [
+          "inbound:1"
+        ],
+        "recommendation": "INVESTIGAR",
+        "changeCondition": "O PDF que você envia hoje cumpre o papel de apresentar os tipos de ensaio e pode continuar sendo utilizado da mesma forma.",
+        "buyerTask": "Apresentar tipos de ensaio e realizar reservas de fotografia de família.",
+        "contactReason": "O cliente utiliza um PDF enviado via WhatsApp para apresentar os serviços e deseja saber se uma página faria sentido para essa rotina.",
+        "pageRole": "Disponibilizar os tipos de ensaio em um link público para consulta antes do contato inicial no WhatsApp.",
+        "nextMove": "Investigar se a cliente tem interesse em disponibilizar essas informações publicamente antes do primeiro contato.",
+        "researchNeeded": ""
+      },
+      "strategy": "esclarecimento",
+      "interlocutor": "Fotógrafa do Estúdio Mirante",
+      "unknowns": [
+        "interesse em disponibilizar material publicamente antes do contato"
+      ],
+      "text": "O PDF que você envia hoje funciona bem para apresentar os ensaios e pode continuar sendo a sua forma de atendimento. Uma página seria uma alternativa se você preferir que os interessados consultem os detalhes dos ensaios antes de te chamar, deixando o seu WhatsApp focado apenas na reserva. Você tem interesse em disponibilizar essas informações de forma pública antes do primeiro contato?",
+      "comparisonGoalQuote": ""
+    }
+  ]
+}
