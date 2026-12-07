@@ -104,7 +104,7 @@ async function semanticReview({assessment,prompt,apiKey,model,fetcher,trace,time
  const input=JSON.parse(prompt.input),units=claimUnits(assessment);
  const task=turnTask(input);
  const comparisonReview=task.id==='compare_route'
-  ? ' Na mensagem ao cliente, compare o que aconteceria enviando o PDF e enviando um link na mesma conversa. Se o ganho alegado desaparecer nesse teste e o texto não explicar em qual condição ele surgiria, marque messageQuality=revise e identifique a frase. Uma pergunta sobre o canal ou uma condição presente só no plano não corrige a afirmação. Confira também a decisão privada: se o interesse em outro acesso ainda precisa ser confirmado, a recomendação é INVESTIGAR. Se houver pergunta, ela deve esclarecer esse interesse; saber quem indicou o estúdio não resolve a decisão. Uma recomendação de manter o material pode ser suficiente.'
+  ? ' Na mensagem ao cliente, compare o que aconteceria enviando o PDF e enviando um link na mesma conversa. Se o ganho alegado desaparecer nesse teste e o texto não explicar em qual condição ele surgiria, marque messageQuality=revise e identifique a frase. Uma pergunta sobre o canal ou uma condição presente só no plano não corrige a afirmação. Ao auditar uma função ou conclusão condicional, registre a fonte literal em cada parte, mesmo quando a frase anterior já a citou. Avalie se a fala do cliente sustenta o objetivo declarado no plano. Confira também a decisão privada: se o interesse em outro acesso ainda precisa ser confirmado, a recomendação é INVESTIGAR. Se houver pergunta, ela deve esclarecer esse interesse; saber quem indicou o estúdio não resolve a decisão. Uma recomendação de manter o material pode ser suficiente.'
   : '';
  const system=CLAIM_REVIEW_POLICY+'\n'+task.instruction+comparisonReview;
  const context={turnPurpose:input.turnPurpose,history:input.history,latestMessage:input.latestMessage,
@@ -113,7 +113,7 @@ async function semanticReview({assessment,prompt,apiKey,model,fetcher,trace,time
  const schema={...REVIEW_SCHEMA,properties:{...REVIEW_SCHEMA.properties,claimAudit:claimAuditSchema(units)}};
  const data=await modelJSON(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
   method:'POST',headers:{'x-goog-api-key':apiKey,'content-type':'application/json'},
-  body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:JSON.stringify({context,requiredClaimIds:units.map(u=>u.id),claimUnits:units,decision:{contactPlan:assessment.contactPlan||null,strategy:assessment.strategy,interlocutor:assessment.interlocutor||null,unknowns:assessment.unknowns||[]},draft:{text:assessment.text}})}]}],generationConfig:{temperature:0,maxOutputTokens:4096,thinkingConfig:{thinkingLevel:'MEDIUM'},responseMimeType:'application/json',responseSchema:schema}})
+  body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:JSON.stringify({context,requiredClaimIds:units.map(u=>u.id),claimUnits:units,decision:{contactPlan:assessment.contactPlan||null,...(task.id==='compare_route'?{comparisonGoalQuote:assessment.comparisonGoalQuote||null}:{}),strategy:assessment.strategy,interlocutor:assessment.interlocutor||null,unknowns:assessment.unknowns||[]},draft:{text:assessment.text}})}]}],generationConfig:{temperature:0,maxOutputTokens:4096,thinkingConfig:{thinkingLevel:'MEDIUM'},responseMimeType:'application/json',responseSchema:schema}})
  },{fetcher,trace,stage:'semantic_review',timeoutMs});
  let verdict;try{const candidate=data.candidates?.[0];if(data.promptFeedback?.blockReason||candidate?.finishReason!=='STOP')throw Error();verdict=JSON.parse(candidate.content.parts.filter(p=>!p.thought).map(p=>p.text||'').join(''));}catch{throw new GenerationError('invalid_response')}
  if((!Number.isInteger(verdict.questionCount)||verdict.questionCount<0)||!Array.isArray(verdict.unsupportedClaims)||['wrongIdentity','repeatedQuestion','pressureAfterRefusal','genericApproach','strategyConsistent'].some(k=>typeof verdict[k]!=='boolean'))throw new GenerationError('invalid_response');
@@ -178,7 +178,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
     let data;
     try {data=await modelJSON(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
       method:'POST',headers:{'x-goog-api-key':apiKey,'content-type':'application/json'},
-      body:JSON.stringify({systemInstruction:{parts:[{text:prompt.system}]},contents:[{role:'user',parts:[{text:prompt.input}]}],generationConfig:{temperature:0.6,maxOutputTokens:4096,thinkingConfig:{thinkingLevel:'MEDIUM'},responseMimeType:'application/json',responseSchema:{...COMMERCIAL_SCHEMA,properties:{...COMMERCIAL_SCHEMA.properties,text:{...COMMERCIAL_SCHEMA.properties.text,description:turnTask(input).instruction},contactPlan:{...COMMERCIAL_SCHEMA.properties.contactPlan,properties:{...COMMERCIAL_SCHEMA.properties.contactPlan.properties,contactReason:{type:'STRING',description:'Somente o detalhe observado ou a fala do cliente que motivou este turno. Sem inferir canal principal, dificuldade, exclusividade, efeitos ou independência técnica.'},...(task.id==='compare_route'?{
+      body:JSON.stringify({systemInstruction:{parts:[{text:prompt.system}]},contents:[{role:'user',parts:[{text:prompt.input}]}],generationConfig:{temperature:0.6,maxOutputTokens:4096,thinkingConfig:{thinkingLevel:'MEDIUM'},responseMimeType:'application/json',responseSchema:{...COMMERCIAL_SCHEMA,properties:{...COMMERCIAL_SCHEMA.properties,...(task.id==='compare_route'?{comparisonGoalQuote:{type:'STRING',description:'Se recomendar AVANÇAR, copie a declaração literal do cliente que pede um uso diferente do material atual. A pergunta se vale a pena, a descrição da rotina e o interesse genérico em página não confirmam esse objetivo. Caso contrário, deixe vazio.'}}:{}),text:{...COMMERCIAL_SCHEMA.properties.text,description:turnTask(input).instruction},contactPlan:{...COMMERCIAL_SCHEMA.properties.contactPlan,properties:{...COMMERCIAL_SCHEMA.properties.contactPlan.properties,contactReason:{type:'STRING',description:'Somente o detalhe observado ou a fala do cliente que motivou este turno. Sem inferir canal principal, dificuldade, exclusividade, efeitos ou independência técnica.'},...(task.id==='compare_route'?{
       recommendation:{type:'STRING',enum:['INVESTIGAR','NÃO PROPOR','AVANÇAR'],description:'Parta da rotina informada. Só avance se o cliente já declarou um objetivo para o qual a página acrescenta algo. Se o valor depende de um interesse ainda desconhecido, marque INVESTIGAR. Dê o critério na resposta e, se perguntar, esclareça diretamente essa preferência.'},
       buyerTask:{type:'STRING',description:'Registre o objetivo expresso e onde o cliente já apresenta o material. Não inclua uma dor presumida.'},
       changeCondition:{type:'STRING',description:'Identifique a decisão de distribuição: continuar entregando o material na conversa ou publicá-lo onde possa ser encontrado antes. Use linguagem de hipótese para canais ainda não confirmados.'}
@@ -276,11 +276,13 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
     }
     const noteCorrections=[];
     const plan=assessment?.contactPlan;
-    if(task.id==='compare_route' && plan?.recommendation==='AVANÇAR' &&
-       (plan.strength==='plausible' || (assessment.unknowns?.length &&
-        /^(?:verificar|confirmar|descobrir|investigar|perguntar|entender) se /iu.test(plan.nextMove)))){
-      noteCorrections.push({path:'contactPlan.recommendation',text:plan.recommendation,reason:'O valor adicional ainda depende de confirmar o objetivo do cliente.'});
-      plan.recommendation='INVESTIGAR';
+    if(task.id==='compare_route' && plan?.recommendation==='AVANÇAR'){
+      const quote=typeof assessment.comparisonGoalQuote==='string' && assessment.comparisonGoalQuote.trim();
+      const confirmed=quote && register.some(e=>e.kind==='client_statement' && e.text.includes(quote));
+      if(!confirmed || plan.strength==='plausible'){
+        noteCorrections.push({path:'contactPlan.recommendation',text:plan.recommendation,reason:'O valor adicional ainda depende de confirmar o objetivo do cliente.'});
+        plan.recommendation='INVESTIGAR';
+      }
     }
     if(task.id==='proposal'){
       // The request itself is the source of intent. A paraphrase must not

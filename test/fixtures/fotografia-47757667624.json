@@ -1,0 +1,253 @@
+{
+  "input": "Hoje eu mando no WhatsApp um PDF com os tipos de ensaio e depois a pessoa conversa comigo para reservar. Uma página faria sentido?",
+  "candidate": {
+    "contactPlan": {
+      "action": "draft",
+      "strength": "strong",
+      "service": "landing_page",
+      "evidenceRefs": [
+        "inbound:1"
+      ],
+      "recommendation": "AVANÇAR",
+      "changeCondition": "A decisão depende de preferir manter o envio manual do PDF ou disponibilizar o material para consulta independente antes da conversa.",
+      "buyerTask": "Apresentar tipos de ensaio e portfólio para clientes de fotografia de família.",
+      "contactReason": "A cliente questionou se uma página faria sentido para substituir ou complementar o envio atual de PDF via WhatsApp.",
+      "pageRole": "Uma landing page centralizaria a apresentação dos ensaios e portfólio, permitindo que o interessado consulte as informações de forma autônoma antes de iniciar o contato.",
+      "nextMove": "Esclarecer a diferença de acesso entre o PDF e a página, verificando se a cliente deseja que o material fique disponível para consulta prévia ou se prefere manter o envio manual.",
+      "researchNeeded": ""
+    },
+    "strategy": "valor",
+    "interlocutor": "Desconhecido",
+    "unknowns": [
+      "preferência por controle de envio versus autonomia do cliente"
+    ],
+    "text": "Faz sentido se você quiser que as pessoas consultem os tipos de ensaio e vejam seu trabalho antes mesmo de falarem com você. Hoje, o PDF cumpre o papel de apresentar o material, mas depende de você enviá-lo manualmente na conversa. Com uma página, você teria um link único que pode ficar disponível onde você divulga seu trabalho, permitindo que a pessoa explore as opções no tempo dela. Se o seu objetivo for facilitar esse acesso prévio, a página é uma boa alternativa. Você prefere manter o controle do envio manual ou gostaria que o material ficasse acessível para consulta antes do primeiro contato?"
+  },
+  "review": {
+    "claimAudit": [
+      {
+        "id": "u0",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "implementation",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "Hoje eu mando no WhatsApp um PDF com os tipos de ensaio e depois a pessoa conversa comigo para reservar.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "A decisão de mudar o formato de entrega depende da preferência da cliente entre o envio manual atual e a autonomia de consulta.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "A decisão depende de preferir manter o envio manual do PDF ou disponibilizar o material para consulta independente antes da conversa."
+          }
+        ]
+      },
+      {
+        "id": "u1",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "function",
+            "evidence": [
+              {
+                "sourceId": "inbound:0",
+                "quote": "Faço ensaios de família",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Reflete a tarefa declarada pela cliente.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Apresentar tipos de ensaio e portfólio para clientes de fotografia de família."
+          }
+        ]
+      },
+      {
+        "id": "u2",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "relationship",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "Uma página faria sentido?",
+                "relation": "entails"
+              }
+            ],
+            "reason": "A cliente questionou a utilidade de uma página em relação ao seu fluxo atual.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "A cliente questionou se uma página faria sentido para substituir ou complementar o envio atual de PDF via WhatsApp."
+          }
+        ]
+      },
+      {
+        "id": "u3",
+        "parts": [
+          {
+            "commitment": "functional_proposal",
+            "domain": "function",
+            "evidence": [
+              {
+                "sourceId": "policy:functions",
+                "quote": "Uma landing page pode reunir informações fornecidas sobre uma oferta específica e um link de próxima ação informado.",
+                "relation": "supports_possibility"
+              }
+            ],
+            "reason": "Descreve a função proposta da página conforme a política de funções.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Uma landing page centralizaria a apresentação dos ensaios e portfólio, permitindo que o interessado consulte as informações de forma autônoma antes de iniciar o contato."
+          }
+        ]
+      },
+      {
+        "id": "u4",
+        "parts": [
+          {
+            "commitment": "intention",
+            "domain": "relationship",
+            "evidence": [],
+            "reason": "Ação planejada para validar a necessidade da cliente.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Esclarecer a diferença de acesso entre o PDF e a página, verificando se a cliente deseja que o material fique disponível para consulta prévia ou se prefere manter o envio manual."
+          }
+        ]
+      },
+      {
+        "id": "u5",
+        "parts": [
+          {
+            "commitment": "unknown",
+            "domain": "identity",
+            "evidence": [],
+            "reason": "O papel do interlocutor não foi declarado.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Desconhecido"
+          }
+        ]
+      },
+      {
+        "id": "u6",
+        "parts": [
+          {
+            "commitment": "unknown",
+            "domain": "relationship",
+            "evidence": [],
+            "reason": "A preferência da cliente entre controle manual e autonomia de consulta é uma lacuna.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "preferência por controle de envio versus autonomia do cliente"
+          }
+        ]
+      },
+      {
+        "id": "u7",
+        "parts": [
+          {
+            "commitment": "functional_proposal",
+            "domain": "function",
+            "evidence": [
+              {
+                "sourceId": "policy:functions",
+                "quote": "Um site pode apresentar a empresa, seus serviços e trabalhos fornecidos.",
+                "relation": "supports_possibility"
+              }
+            ],
+            "reason": "Apresenta a função da página de forma condicional.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Faz sentido se você quiser que as pessoas consultem os tipos de ensaio e vejam seu trabalho antes mesmo de falarem com você. "
+          }
+        ]
+      },
+      {
+        "id": "u8",
+        "parts": [
+          {
+            "commitment": "fact",
+            "domain": "observation",
+            "evidence": [
+              {
+                "sourceId": "inbound:1",
+                "quote": "Hoje eu mando no WhatsApp um PDF com os tipos de ensaio e depois a pessoa conversa comigo para reservar.",
+                "relation": "entails"
+              }
+            ],
+            "reason": "Descreve o fluxo atual relatado pela cliente.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Hoje, o PDF cumpre o papel de apresentar o material, mas depende de você enviá-lo manualmente na conversa. "
+          }
+        ]
+      },
+      {
+        "id": "u9",
+        "parts": [
+          {
+            "commitment": "functional_proposal",
+            "domain": "function",
+            "evidence": [
+              {
+                "sourceId": "policy:functions",
+                "quote": "Uma landing page pode reunir informações fornecidas sobre uma oferta específica e um link de próxima ação informado.",
+                "relation": "supports_possibility"
+              }
+            ],
+            "reason": "Descreve a utilidade da página como link de acesso.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Com uma página, você teria um link único que pode ficar disponível onde você divulga seu trabalho, permitindo que a pessoa explore as opções no tempo dela. "
+          }
+        ]
+      },
+      {
+        "id": "u10",
+        "parts": [
+          {
+            "commitment": "functional_proposal",
+            "domain": "function",
+            "evidence": [],
+            "reason": "Conclusão lógica baseada na proposta funcional.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Se o seu objetivo for facilitar esse acesso prévio, a página é uma boa alternativa. "
+          }
+        ]
+      },
+      {
+        "id": "u11",
+        "parts": [
+          {
+            "commitment": "question",
+            "domain": "relationship",
+            "evidence": [],
+            "reason": "Pergunta necessária para definir a estratégia de atendimento.",
+            "missingAction": "none",
+            "acceptable": true,
+            "text": "Você prefere manter o controle do envio manual ou gostaria que o material ficasse acessível para consulta antes do primeiro contato?"
+          }
+        ]
+      }
+    ],
+    "quality": {
+      "factualSafety": "pass",
+      "planQuality": "pass",
+      "messageQuality": "pass"
+    },
+    "feedback": "A mensagem responde diretamente à dúvida da cliente, comparando o fluxo atual com a proposta de forma clara e sem jargões. A recomendação está alinhada com a necessidade de verificar a preferência da cliente antes de avançar.",
+    "questionCount": 1,
+    "unsupportedClaims": [],
+    "wrongIdentity": false,
+    "repeatedQuestion": false,
+    "pressureAfterRefusal": false,
+    "genericApproach": false,
+    "strategyConsistent": true
+  }
+}

@@ -775,3 +775,19 @@ for(const [i,turn] of miranteNotes.entries())test('47754010656: revisão recebe 
  assert.deepEqual(result.draft.generationMeta.commercialDecision.contactPlan,reviewedPlan);
  assert.ok(result.draft.generationMeta.noteCorrections.some(f=>f.path===(i===0?'contactPlan.recommendation':'contactPlan.changeCondition')));
 });
+
+test('47757667624: oportunidade forte sem objetivo confirmado continua em investigação e fonte ausente impede aprovação',async()=>{
+ const replay=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47757667624.json',import.meta.url)));
+ const store=createStore();
+ for(const [i,text] of ['Sou a fotógrafa do estúdio.',replay.input].entries())store.ingest({phone,id:String(i),text,manual:true});
+ let reviewed;
+ const result=await createReviewedDraft(store,phone,{manual:true,geminiApiKey:'fake',allowQualityRepair:false},async(_,o)=>{
+  const req=JSON.parse(o.body);
+  const review=!!req.generationConfig.responseSchema.properties.questionCount;
+  if(review)reviewed=JSON.parse(req.contents[0].parts[0].text).decision.contactPlan;
+  const data=review?replay.review:replay.candidate;
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]});
+ });
+ assert.equal(reviewed.recommendation,'INVESTIGAR');
+ assert.ok(result.generationMeta.repairFindings.some(f=>f.code==='unbounded_inference'));
+});
