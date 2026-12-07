@@ -1,0 +1,54 @@
+[
+  {
+    "input": "Hoje eu mando no WhatsApp um PDF com os tipos de ensaio e depois a pessoa conversa comigo para reservar. Uma página faria sentido?",
+    "candidate": {
+      "contactPlan": {
+        "action": "draft",
+        "strength": "plausible",
+        "service": "landing_page",
+        "evidenceRefs": [
+          "inbound:0",
+          "inbound:1"
+        ],
+        "recommendation": "AVANÇAR",
+        "changeCondition": "Se o objetivo for permitir que interessados consultem os tipos de ensaio de forma independente antes de iniciar a conversa, uma landing page pode exibir esse conteúdo.",
+        "buyerTask": "Apresentar tipos de ensaio de família e receber reservas.",
+        "contactReason": "O envio atual de PDF via WhatsApp como etapa prévia à reserva.",
+        "pageRole": "Uma landing page poderia reunir as informações sobre os ensaios e oferecer um botão direto para a reserva, ficando disponível para consulta antes mesmo do primeiro contato.",
+        "nextMove": "Explicar como a landing page funcionaria para essa consulta prévia e perguntar se ela tem interesse em centralizar essas informações fora do arquivo enviado por WhatsApp.",
+        "researchNeeded": ""
+      },
+      "strategy": "valor",
+      "interlocutor": "Desconhecido",
+      "unknowns": [
+        "interesse em disponibilizar o conteúdo publicamente antes do contato"
+      ],
+      "text": "O PDF que você envia hoje funciona bem para apresentar os ensaios, e manter esse processo é perfeitamente possível. Uma landing page faria sentido se você quiser que as pessoas consultem esses detalhes de forma independente antes de chamar você no WhatsApp. Nela, poderíamos reunir os tipos de ensaio e incluir um botão para a reserva, deixando essas informações acessíveis a qualquer momento. Você tem interesse em disponibilizar esse conteúdo de forma pública para que as pessoas já cheguem com as dúvidas esclarecidas?",
+      "comparisonGoalQuote": "Uma página faria sentido?"
+    }
+  },
+  {
+    "input": "Quero uma proposta para uma página com os tipos de ensaio e um contato para reservas.",
+    "candidate": {
+      "contactPlan": {
+        "action": "draft",
+        "strength": "strong",
+        "service": "landing_page",
+        "evidenceRefs": [
+          "inbound:2"
+        ],
+        "recommendation": "AVANÇAR",
+        "changeCondition": "Nenhuma; o escopo solicitado (apresentação de ensaios e contato de reserva) está claro e dentro da oferta da PRIME.",
+        "buyerTask": "apresentar tipos de ensaio e facilitar reserva",
+        "contactReason": "cliente solicitou proposta para página de ensaios e contato",
+        "pageRole": "apresentar os tipos de ensaio e orientar o cliente para o contato de reserva",
+        "nextMove": "preparar proposta comercial baseada na estrutura de landing page para o Estúdio Mirante",
+        "researchNeeded": ""
+      },
+      "strategy": "autorizacao",
+      "interlocutor": "Fotógrafa do Estúdio Mirante",
+      "unknowns": [],
+      "text": "Entendido. Vou preparar a proposta para a sua landing page com os tipos de ensaio e o canal de reserva que você utiliza. Assim que eu organizar os detalhes para o Estúdio Mirante, te envio."
+    }
+  }
+]

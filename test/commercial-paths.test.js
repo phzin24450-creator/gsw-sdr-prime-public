@@ -809,3 +809,21 @@ for(const [i,candidate] of channelRound.candidates.entries())test('47757999744: 
  assert.equal(result.draft.text,reviewed);
  assert.equal(result.draft.generationMeta.commercialDecision.contactPlan.recommendation,'INVESTIGAR');
 });
+
+const miranteClosing=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47758191631.json',import.meta.url)));
+for(const [index,turn] of miranteClosing.entries())test('47758191631: só a redação final revisada chega ao proprietário '+index,async()=>{
+ const store=createStore();
+ ['Sou a fotógrafa do estúdio.',...miranteClosing.slice(0,index+1).map(t=>t.input)].forEach((text,i)=>store.ingest({phone,id:String(i),text,manual:true}));
+ let reviewed;
+ const result=await createReviewedDraft(store,phone,{manual:true,geminiApiKey:'fake',allowQualityRepair:false},async(_,o)=>{
+  const req=JSON.parse(o.body);
+  const review=!!req.generationConfig.responseSchema.properties.questionCount;
+  if(review)reviewed=JSON.parse(req.contents[0].parts[0].text).draft.text;
+  const data=review?{...fixture.review,...transportAudit(o)}:turn.candidate;
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]});
+ });
+ assert.equal(result.draft.text,reviewed);
+ assert.ok(result.draft.generationMeta[index?'omittedClosing':'omittedQuestionPremise']);
+ assert.doesNotMatch(reviewed,/te envio|dúvidas esclarecidas/i);
+ assert.equal(result.draft.generationMeta.commercialDecision.contactPlan.recommendation,index?'AVANÇAR':'INVESTIGAR');
+});

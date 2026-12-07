@@ -238,8 +238,15 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
     }
     // Remove only a detachable outcome that assigns an exclusive role to WhatsApp.
     // Keep the model's own description of the page and review the full remaining message.
+    let omittedQuestionPremise=null;
     let omittedChannelOutcome=null;
     if(task.id==='compare_route'){
+      const accessQuestion=/((?:interesse|interessad[oa]) em (?:disponibilizar|publicar) [^.!?]{1,80}?) para que (?:as pessoas|os clientes) j[áa] cheguem com as d[úu]vidas esclarecidas\?$/iu;
+      const premise=accessQuestion.exec(text);
+      if(premise){
+        omittedQuestionPremise={text:premise[0].slice(premise[1].length,-1),reason:'Publicar o material não comprova que as dúvidas serão esclarecidas.'};
+        text=text.slice(0,premise.index)+premise[1]+'?';
+      }
       const outcome=/, deixando (?:o |seu |o seu )?WhatsApp (?:reservado|focado) (?:apenas|somente) (?:para |na |no )(?:o fechamento da |a |o )?(?:reserva|agendamento)[.!](?=\s|$)/iu;
       const match=outcome.exec(text);
       if(match && !register.some(e=>e.kind==='client_statement' && e.text.toLowerCase().includes(match[0].slice(2,-1).toLowerCase()))){
@@ -259,7 +266,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
       const retainsPurpose=task.id==='proposal'?/\b(?:preparar|organizar) (?:a |uma )?proposta\b/i.test(prefix):
         /(?:antes|antes de seguir)[^.!?]{0,50}(?:inscriç|formulário)/iu.test(prefix);
       const closing=last?.text.trim()||'';
-      const independentClosing=promisedReturn(closing)!==null || /^(?:assim que eu (?:concluir|finalizar)|assim que eu organizar os detalhes, (?:te|lhe) (?:envio|mando) por aqui[.!]?$|vou estruturar essa proposta agora e te envio em breve[.!]?$|vou finalizar os detalhes (?:aqui )?e (?:te |lhe )?envio a proposta em breve[.!]?$|dessa forma, voc[eê] mant[eé]m o (?:processo|fluxo) de inscriç)/iu.test(closing);
+      const independentClosing=promisedReturn(closing)!==null || /^(?:assim que eu (?:concluir|finalizar)|assim que eu organizar os detalhes(?: para [^,;.!?]+)?, (?:te|lhe) (?:envio|mando)(?: por aqui)?[.!]?$|vou estruturar essa proposta agora e te envio em breve[.!]?$|vou finalizar os detalhes (?:aqui )?e (?:te |lhe )?envio a proposta em breve[.!]?$|dessa forma, voc[eê] mant[eé]m o (?:processo|fluxo) de inscriç)/iu.test(closing);
       const redundantPreparation=/^(?:como o objetivo está claro,\s*)?vou (?:estruturar|preparar|organizar) (?:os detalhes|a proposta) e (?:te|lhe) (?:retorno|aviso|chamo|envio) em breve[.!]?$/iu.test(closing);
       if((independentClosing || redundantPreparation) && retainsPurpose && defects?.some(f=>['unsupported_supplier_role','unauthorized_delivery'].includes(f.code)) &&
          !/^(?:se|desde que|somente|exceto|mas|porém|a menos|isso depende)\b/iu.test(last.text.trim())){
@@ -352,7 +359,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
       noteCorrections.push(semantic.noteCorrection);
       commercialDecision.contactPlan.changeCondition='Confirmar os detalhes de implementação antes de fechar o escopo.';
     }
-    return {text,provider:'gemini',generationMeta:{provider:'gemini',model,status:'success',...(omittedChannelOutcome?{omittedChannelOutcome}:{}),...(omittedCompatibility?{omittedCompatibility}:{}),...(omittedClosing?{omittedClosing}:{}),...(omittedScope?{omittedScope}:{}),...(noteCorrections.length?{noteCorrections}:{}),durationMs:Date.now()-started,qualityReview:semantic?'gemini_semantic_and_local':'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
+    return {text,provider:'gemini',generationMeta:{provider:'gemini',model,status:'success',...(omittedQuestionPremise?{omittedQuestionPremise}:{}),...(omittedChannelOutcome?{omittedChannelOutcome}:{}),...(omittedCompatibility?{omittedCompatibility}:{}),...(omittedClosing?{omittedClosing}:{}),...(omittedScope?{omittedScope}:{}),...(noteCorrections.length?{noteCorrections}:{}),durationMs:Date.now()-started,qualityReview:semantic?'gemini_semantic_and_local':'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
   }catch(error){const failure=error instanceof GenerationError?error:new GenerationError(error.name==='AbortError'?'timeout':'network_error');failure.stage??=stage;failure.telemetry=trace;throw failure}
 }
 
