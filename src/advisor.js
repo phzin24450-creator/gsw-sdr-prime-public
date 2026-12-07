@@ -154,6 +154,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
   const model=config.geminiModel??process.env.GEMINI_MODEL??GEMINI_MODEL;
   const prompt=generationPrompt(conversation,decision,config);
   const input=JSON.parse(prompt.input);
+  const task=turnTask(input);
   if(decision.opening&&!input.verifiedObservation&&!conversation.context?.challenge){const failure=new GenerationError('research_required');failure.planningProvider='rules';throw failure;}
   if (!apiKey) throw new GenerationError('missing_key');
   if (model!==GEMINI_MODEL) throw new GenerationError('invalid_model');
@@ -173,7 +174,10 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
     let data;
     try {data=await modelJSON(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
       method:'POST',headers:{'x-goog-api-key':apiKey,'content-type':'application/json'},
-      body:JSON.stringify({systemInstruction:{parts:[{text:prompt.system}]},contents:[{role:'user',parts:[{text:prompt.input}]}],generationConfig:{temperature:0.6,maxOutputTokens:4096,thinkingConfig:{thinkingLevel:'MEDIUM'},responseMimeType:'application/json',responseSchema:{...COMMERCIAL_SCHEMA,properties:{...COMMERCIAL_SCHEMA.properties,text:{...COMMERCIAL_SCHEMA.properties.text,description:turnTask(input).instruction},contactPlan:{...COMMERCIAL_SCHEMA.properties.contactPlan,properties:{...COMMERCIAL_SCHEMA.properties.contactPlan.properties,contactReason:{type:'STRING',description:'Somente o detalhe observado ou a fala do cliente que motivou este turno. Sem inferir canal principal, dificuldade, exclusividade, efeitos ou independência técnica.'},nextMove:{type:'STRING',description:turnTask(input).id==='proposal'?'Ação interna do proprietário para preparar a proposta solicitada. Registre apenas o passo sob seu controle.':turnTask(input).instruction},pageRole:{type:'STRING',description:'Uma função de apresentação do conteúdo confirmado. Não declarar conteúdo extra ou condição técnica.'}}}}}}})
+      body:JSON.stringify({systemInstruction:{parts:[{text:prompt.system}]},contents:[{role:'user',parts:[{text:prompt.input}]}],generationConfig:{temperature:0.6,maxOutputTokens:4096,thinkingConfig:{thinkingLevel:'MEDIUM'},responseMimeType:'application/json',responseSchema:{...COMMERCIAL_SCHEMA,properties:{...COMMERCIAL_SCHEMA.properties,text:{...COMMERCIAL_SCHEMA.properties.text,description:turnTask(input).instruction},contactPlan:{...COMMERCIAL_SCHEMA.properties.contactPlan,properties:{...COMMERCIAL_SCHEMA.properties.contactPlan.properties,contactReason:{type:'STRING',description:'Somente o detalhe observado ou a fala do cliente que motivou este turno. Sem inferir canal principal, dificuldade, exclusividade, efeitos ou independência técnica.'},...(task.id==='compare_route'?{
+      buyerTask:{type:'STRING',description:'Registre o objetivo expresso e onde o cliente já apresenta o material. Não inclua uma dor presumida.'},
+      changeCondition:{type:'STRING',description:'Identifique a decisão de distribuição: continuar entregando o material na conversa ou publicá-lo onde possa ser encontrado antes. Use linguagem de hipótese para canais ainda não confirmados.'}
+    }:{}),nextMove:{type:'STRING',description:task.id==='proposal'?'Ação interna do proprietário para preparar a proposta solicitada. Registre apenas o passo sob seu controle.':turnTask(input).instruction},pageRole:{type:'STRING',description:task.id==='compare_route'?'Descreva um lugar concreto para disponibilizar o link como hipótese, por exemplo na divulgação de um ensaio. A recomendação depende de o cliente querer usá-lo ali. Evite projetar economia de tempo ou comportamento do público.':'Uma função de apresentação do conteúdo confirmado. Não declarar conteúdo extra ou condição técnica.'}}}}}}})
     },{fetcher,trace,stage:'generation',timeoutMs:config.timeoutMs});
     }catch(error){
       if([500,502,503,504].includes(error.httpStatus)&&!config.transientRetry&&!config.qualityRetry)
@@ -185,7 +189,6 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
     const raw=(candidate?.content?.parts||[]).filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join('').trim();
     let assessment=null;
     if(raw.startsWith('{')) {try {assessment=JSON.parse(raw);}catch{throw new GenerationError('invalid_response')}}
-    const task=turnTask(input);
     if(['proposal','presentation_gap'].includes(task.id) && !assessment?.contactPlan)
       throw new GenerationError('invalid_response');
     if(assessment && (typeof assessment.text!=='string'||!COMMERCIAL_SCHEMA.properties.strategy.enum.includes(assessment.strategy)))throw new GenerationError('invalid_response');
