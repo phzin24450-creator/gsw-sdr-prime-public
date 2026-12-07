@@ -102,6 +102,19 @@ export function technicalPromise(value) {
  }
  return null;
 }
+// Canonicalize only an entire first-person undertaking. Conditions, questions
+// and extra promises must still go through the full review.
+export function promisedReturn(value){
+ const words=normalized(value).trim().replace(/[.!]$/,'').trim();
+ const verb=/^(?:eu )?(?:retorno|voltarei|volto) /.exec(words);
+ if(!verb)return null;
+ const complement=words.slice(verb[0].length);
+ const timing=/\bem breve\b/.exec(complement);
+ if(!timing)return null;
+ const object=(complement.slice(0,timing.index)+' '+complement.slice(timing.index+timing[0].length)).trim().replace(/\s+/g,' ');
+ return /^(?:com os detalhes|com a proposta)$/.test(object)?object:null;
+}
+
 export function premiseFindings(units,register) {
  const sources=register.filter(s=>['provided_verified_observation','client_statement','operator_record'].includes(s.kind));
  const evidence=normalized(sources.map(s=>s.text).join(' '));
@@ -141,7 +154,10 @@ export function premiseFindings(units,register) {
   if((promisedFollowUp || assertedReturn) && !text.trimEnd().endsWith('?') &&
      !sources.some(s=>s.kind==='operator_record' && normalized(s.text).trim()===text.trim()))
    finding('unauthorized_delivery','Preparar a proposta e assumir outro contato são ações distintas. O retorno precisa de confirmação do proprietário.');
-  if(/^(?:retorno|voltarei|volto) com (?:os detalhes|a proposta)\b.*\bem breve\b/.test(text.trim()) && !sources.some(s=>s.kind==='operator_record' && normalized(s.text).trim()===text.trim()))
+  const returnObject=promisedReturn(u.text);
+  if(returnObject && !sources.some(s=>s.kind==='operator_record' && promisedReturn(s.text)===returnObject))
+   finding('unauthorized_delivery','O proprietário precisa confirmar o compromisso de voltar em breve com esse material.');
+  if(!returnObject && !text.trimEnd().endsWith('?') && /^(?:retorno|voltarei|volto) com (?:os detalhes|a proposta)\b.*\bem breve\b/.test(text.trim()) && !sources.some(s=>s.kind==='operator_record' && normalized(s.text).trim()===text.trim()))
    finding('unauthorized_delivery','Preparar a proposta não autoriza prometer um retorno em breve.');
   if(/\b(?:assim que|quando) eu (?:concluir|finalizar)[^.!?]*, (?:apresento|apresentarei|envio)\b/.test(text))
    finding('unauthorized_delivery','Apresentar a proposta após a preparação é um compromisso adicional. Deixe a apresentação sob decisão do proprietário.');

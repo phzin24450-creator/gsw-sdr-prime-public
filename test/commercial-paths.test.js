@@ -684,3 +684,35 @@ test('47705225888: proposta revisada mantém a preparação e omite substituiç�
  assert.match(result.draft.generationMeta.omittedClosing.text,/te envio/);
  assert.equal(result.draft.status,'PENDING_REVIEW');
 });
+
+const returnOrder=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47723259692.json',import.meta.url)));
+test('47723259692: autorização depende do autor e do objeto, em qualquer ordem',()=>{
+ const original='Retorno em breve com os detalhes.';
+ const reversed='Retorno com os detalhes em breve.';
+ const check=(text,register)=>premiseFindings(claimUnits({text}),register).filter(f=>f.code==='unauthorized_delivery');
+ for(const text of [original,reversed]){
+  assert.equal(check(text,[]).length,1);
+  assert.equal(check(text,[{kind:'client_statement',text:reversed}]).length,1);
+  assert.equal(check(text,[{kind:'operator_record',text:'Retorno com a proposta em breve.'}]).length,1);
+  assert.deepEqual(check(text,[{kind:'operator_record',text:reversed}]),[]);
+ }
+ assert.deepEqual(check('Retorno em breve com os detalhes?',[]),[]);
+});
+test('47723259692: o revisor recebe a proposta original sem os dois compromissos adicionais',async()=>{
+ const {comparison,input,candidate}=returnOrder;
+ const store=createStore();
+ for(const [i,text] of ['Sou fotógrafa.',comparison,input].entries())store.ingest({phone,id:String(i),text,manual:true});
+ const expected=candidate.text.split(', substituindo o envio do PDF')[0]+'.';
+ const stages=[];
+ const result=await createReviewedDraft(store,phone,{manual:true,geminiApiKey:'fake',allowQualityRepair:false},async(_,o)=>{
+  const req=JSON.parse(o.body),review=!!req.generationConfig.responseSchema.properties.questionCount;
+  stages.push(review?'review':'generation');
+  if(review)assert.equal(JSON.parse(req.contents[0].parts[0].text).draft.text,expected);
+  const data=review?{...fixture.review,...transportAudit(o)}:candidate;
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]});
+ });
+ assert.deepEqual(stages,['generation','review']);
+ assert.equal(result.draft?.text,expected);
+ assert.equal(result.draft.generationMeta.omittedClosing.text,'Retorno em breve com os detalhes.');
+ assert.equal(result.draft.status,'PENDING_REVIEW');
+});

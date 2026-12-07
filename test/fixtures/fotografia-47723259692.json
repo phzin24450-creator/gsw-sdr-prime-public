@@ -1,0 +1,27 @@
+{
+  "comparison": "Hoje eu mando no WhatsApp um PDF com os tipos de ensaio e depois a pessoa conversa comigo para reservar. Uma página faria sentido?",
+  "input": "Quero uma proposta para uma página com os tipos de ensaio e um contato para reservas.",
+  "candidate": {
+    "contactPlan": {
+      "action": "draft",
+      "strength": "strong",
+      "service": "landing_page",
+      "evidenceRefs": [
+        "inbound:0",
+        "inbound:1",
+        "inbound:2"
+      ],
+      "recommendation": "AVANÇAR",
+      "changeCondition": "Nenhuma, o objetivo e o escopo estão definidos.",
+      "buyerTask": "Apresentar tipos de ensaio e receber reservas.",
+      "contactReason": "Pedido direto de proposta para página com tipos de ensaio e reserva.",
+      "pageRole": "Exibir os tipos de ensaio e fornecer o caminho para a reserva.",
+      "nextMove": "Preparar proposta com base no objetivo de apresentar ensaios e permitir reservas.",
+      "researchNeeded": ""
+    },
+    "strategy": "autorizacao",
+    "interlocutor": "Fotógrafa do Estúdio Mirante",
+    "unknowns": [],
+    "text": "Entendido. Vou preparar a proposta para a sua landing page focada em apresentar os tipos de ensaio e direcionar as reservas, substituindo o envio do PDF. Retorno em breve com os detalhes."
+  }
+}
