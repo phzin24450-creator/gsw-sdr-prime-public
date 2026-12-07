@@ -220,7 +220,8 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
     if(task.id==='proposal' && assessment){
       const possibleChange=/\b(?:substitu\w*|troc\w*|abandon\w*|dispens\w*|elimin\w*|aposentar|deixar de|parar de|em vez de|no lugar d[eo]|sem (?:precisar|enviar|mandar)|não (?:precisar|quero|usar)|mais (?:enviar|mandar|usar))\b/iu;
       const suffix=/(?<=\S), substituindo o envio do PDF(?=[.!](?:\s|$))/u;
-      const match=suffix.exec(text);
+      const addedReplacement=/(?<=[.!?])\s+Assim, você substitui o envio do PDF por um link(?: que a cliente acessa e já resolve o próximo passo)?[.!](?=\s|$)/u;
+      const match=suffix.exec(text)||addedReplacement.exec(text);
       if(match && !input.history.some(m=>possibleChange.test(m.text)) &&
          !/\b(?:se|caso|somente|exceto|desde que)\b/iu.test(text.slice(0,match.index).split(/[.!?]/u).at(-1))){
         omittedScope={text:match[0],reason:'O cliente pediu a página sem decidir substituir o envio do PDF.'};
@@ -240,7 +241,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
         /(?:antes|antes de seguir)[^.!?]{0,50}(?:inscriç|formulário)/iu.test(prefix);
       const closing=last?.text.trim()||'';
       const independentClosing=/^(?:assim que eu (?:concluir|finalizar)|retorno com (?:os detalhes|a proposta) em breve[.!]?$|vou estruturar essa proposta agora e te envio em breve[.!]?$|vou finalizar os detalhes (?:aqui )?e (?:te |lhe )?envio a proposta em breve[.!]?$|dessa forma, voc[eê] mant[eé]m o (?:processo|fluxo) de inscriç)/iu.test(closing);
-      const redundantPreparation=/^(?:como o objetivo está claro,\s*)?vou (?:estruturar|preparar|organizar) (?:os detalhes|a proposta) e (?:te|lhe) (?:retorno|aviso|chamo) em breve[.!]?$/iu.test(closing);
+      const redundantPreparation=/^(?:como o objetivo está claro,\s*)?vou (?:estruturar|preparar|organizar) (?:os detalhes|a proposta) e (?:te|lhe) (?:retorno|aviso|chamo|envio) em breve[.!]?$/iu.test(closing);
       if((independentClosing || redundantPreparation) && retainsPurpose && defects?.some(f=>['unsupported_supplier_role','unauthorized_delivery'].includes(f.code)) &&
          !/^(?:se|desde que|somente|exceto|mas|porém|a menos|isso depende)\b/iu.test(last.text.trim())){
         omittedClosing={text:last.text.trim(),reason:defects[0].reason};

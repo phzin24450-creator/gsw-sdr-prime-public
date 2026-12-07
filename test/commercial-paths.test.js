@@ -657,3 +657,30 @@ test('47680763620: retira a frase autônoma de retorno e preserva a confirmaçã
  assert.equal(result.draft.generationMeta.omittedClosing.text,'Retorno com os detalhes em breve.');
  assert.match(result.draft.text,/Vou organizar a proposta/);
 });
+
+const consultationRound=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47705225888.json',import.meta.url)));
+test('47705225888: previsão de leitura e economia de explicação exigem bases separadas',()=>{
+ const [{candidate,input}]=consultationRound;
+ const check=text=>premiseFindings(claimUnits({text}),[{kind:'client_statement',text:input}]).map(f=>f.text);
+ const findings=check(candidate.text);
+ assert.ok(findings.includes('já terá visto'));
+ assert.ok(findings.includes('poupar o seu tempo de explicar tudo do zero'));
+ assert.deepEqual(check('Se você divulgar a página, a pessoa poderá consultar os ensaios antes de falar com você.'),[]);
+});
+test('47705225888: proposta revisada mantém a preparação e omite substituição e envio',async()=>{
+ const [comparison,{input,candidate}]=consultationRound;
+ const store=createStore();
+ for(const [i,text] of ['Sou fotógrafa.',comparison.input,input].entries())store.ingest({phone,id:String(i),text,manual:true});
+ const stages=[];
+ const result=await createReviewedDraft(store,phone,{manual:true,geminiApiKey:'fake',allowQualityRepair:false},async(_,o)=>{
+  const req=JSON.parse(o.body),review=!!req.generationConfig.responseSchema.properties.questionCount;
+  stages.push(review?'review':'generation');
+  const data=review?{...fixture.review,...transportAudit(o)}:candidate;
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]});
+ });
+ assert.deepEqual(stages,['generation','review']);
+ assert.equal(result.draft.text,candidate.text.split(' Assim,')[0]);
+ assert.match(result.draft.generationMeta.omittedScope.text,/substitui/);
+ assert.match(result.draft.generationMeta.omittedClosing.text,/te envio/);
+ assert.equal(result.draft.status,'PENDING_REVIEW');
+});

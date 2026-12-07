@@ -1,0 +1,55 @@
+[
+  {
+    "input": "Hoje eu mando no WhatsApp um PDF com os tipos de ensaio e depois a pessoa conversa comigo para reservar. Uma página faria sentido?",
+    "candidate": {
+      "contactPlan": {
+        "action": "draft",
+        "strength": "strong",
+        "service": "landing_page",
+        "evidenceRefs": [
+          "inbound:0",
+          "inbound:1"
+        ],
+        "recommendation": "AVANÇAR",
+        "changeCondition": "Confirmar se o volume de solicitações de PDF justifica a automação da consulta inicial antes da conversa no WhatsApp.",
+        "buyerTask": "apresentar ensaios de família e facilitar a reserva",
+        "contactReason": "A cliente envia PDF via WhatsApp para apresentar serviços e deseja saber se uma página faz sentido para essa finalidade.",
+        "pageRole": "organizar os tipos de ensaio e orientar o cliente para o próximo passo de reserva",
+        "nextMove": "Validar se a consulta prévia do PDF pelo cliente antes de te chamar diminuiria o tempo de explicação manual que você tem hoje.",
+        "researchNeeded": ""
+      },
+      "strategy": "valor",
+      "interlocutor": "Fotógrafa do Estúdio Mirante",
+      "unknowns": [
+        "volume de atendimentos",
+        "frequência de dúvidas recorrentes sobre os ensaios"
+      ],
+      "text": "Faz sentido sim. O PDF funciona bem, mas a página permite que a pessoa consulte os detalhes dos ensaios no tempo dela, antes mesmo de te chamar. Assim, quando ela entrar em contato, já terá visto o que você oferece e o caminho para reservar, o que pode poupar o seu tempo de explicar tudo do zero. O que você acha de centralizar essas informações em um lugar só para o cliente consultar?"
+    }
+  },
+  {
+    "input": "Quero uma proposta para uma página com os tipos de ensaio e um contato para reservas.",
+    "candidate": {
+      "contactPlan": {
+        "action": "draft",
+        "strength": "strong",
+        "service": "landing_page",
+        "evidenceRefs": [
+          "inbound:1",
+          "inbound:2"
+        ],
+        "recommendation": "AVANÇAR",
+        "changeCondition": "Nenhuma; o pedido de proposta é direto e o escopo está claro.",
+        "buyerTask": "Apresentar tipos de ensaio e permitir reserva.",
+        "contactReason": "Cliente solicitou proposta para uma página com tipos de ensaio e contato para reserva.",
+        "pageRole": "Apresentar os tipos de ensaio e oferecer um caminho direto para contato e reserva.",
+        "nextMove": "Preparar a proposta focada na landing page com os tipos de ensaio e o botão de reserva solicitado.",
+        "researchNeeded": ""
+      },
+      "strategy": "autorizacao",
+      "interlocutor": "Fotógrafa do Estúdio Mirante",
+      "unknowns": [],
+      "text": "Perfeito. Com base no que você me pediu, vou organizar a proposta para uma landing page que apresente seus tipos de ensaio e o canal direto para suas reservas. Assim, você substitui o envio do PDF por um link que a cliente acessa e já resolve o próximo passo. Vou preparar os detalhes e te envio em breve."
+    }
+  }
+]

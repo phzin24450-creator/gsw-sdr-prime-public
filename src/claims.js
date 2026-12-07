@@ -121,6 +121,13 @@ export function premiseFindings(units,register) {
      !/^(?:se |caso |desde que )/.test(text.trim()) &&
      !sources.some(source=>normalized(source.text).trim()===text.trim()))
    finding('unverified_channel_change','O formato da página não define como as pessoas chegarão até ela. Identifique a rota de acesso ou descreva o benefício como dependente dela.',u.text.slice(routeOutcome.index).trim());
+  const assumedReading=/\bja (?:tera|terao) (?:visto|lido|consultado)\b/.exec(text);
+  const assumedExplanation=/\b(?:poupar|economizar) (?:o |seu |o seu )?tempo de explicar tudo do zero\b/.exec(text);
+  for(const premise of [assumedReading,assumedExplanation]){
+   if(premise && !text.trimEnd().endsWith('?') && !/^(?:se |caso )/.test(text.trim()) &&
+      !sources.some(source=>normalized(source.text).trim()===text.trim()))
+    finding('unsupported_process_impact','Disponibilidade para consulta não comprova leitura nem trabalho atual de explicação. Preserve a função da página e qualifique a condição de acesso.',u.text.slice(premise.index,premise.index+premise[0].length));
+  }
   const settledQuestions=/\b(?:o cliente|a pessoa|o interessado|o aluno) (?:ja )?(?:chega(?:ria|ra)?|entra(?:ria|ra)?) com (?:as |suas |todas as )?duvidas [^.!?]{0,65}(?:esclarecidas|resolvidas|sanadas)\b/.exec(text);
   if(settledQuestions && !text.trimEnd().endsWith('?') &&
      !sources.some(s=>normalized(s.text).trim()===text.trim()))
