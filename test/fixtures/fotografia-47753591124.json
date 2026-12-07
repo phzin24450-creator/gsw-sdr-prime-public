@@ -1,0 +1,54 @@
+[
+  {
+    "input": "Hoje eu mando no WhatsApp um PDF com os tipos de ensaio e depois a pessoa conversa comigo para reservar. Uma página faria sentido?",
+    "candidate": {
+      "contactPlan": {
+        "action": "draft",
+        "strength": "strong",
+        "service": "landing_page",
+        "evidenceRefs": [
+          "inbound:1"
+        ],
+        "recommendation": "AVANÇAR",
+        "changeCondition": "A página seria um lugar público para consulta prévia do material que hoje você envia manualmente, mantendo o WhatsApp como canal de reserva.",
+        "buyerTask": "apresentar tipos de ensaio e orientar a reserva",
+        "contactReason": "A cliente perguntou se uma página faria sentido para apresentar seu trabalho, dado que hoje utiliza um PDF via WhatsApp.",
+        "pageRole": "apresentação dos tipos de ensaio e condução para o agendamento",
+        "nextMove": "Explicar que o PDF funciona bem para o contato direto, enquanto a página permite que a pessoa conheça o trabalho antes de te chamar. Perguntar onde ela pretende divulgar esse link.",
+        "researchNeeded": ""
+      },
+      "strategy": "valor",
+      "interlocutor": "Fotógrafa do Estúdio Mirante",
+      "unknowns": [
+        "Onde a cliente pretende divulgar o link da página (Instagram, assinatura de e-mail, etc.)"
+      ],
+      "text": "O PDF que você envia hoje funciona bem para o contato direto, pois você já está conversando com a pessoa. Uma landing page teria uma função diferente: ela seria um lugar fixo onde seu trabalho e os tipos de ensaio ficam disponíveis para quem quiser consultar antes mesmo de te chamar. Ela serviria como uma vitrine para o Estúdio Mirante, permitindo que o cliente chegue na conversa com você já conhecendo as opções. Se você sente que seria útil ter esse material acessível em um link fixo, por exemplo na sua bio do Instagram, a página faz sentido. Onde você imagina que esse link ficaria mais visível para seus clientes?"
+    }
+  },
+  {
+    "input": "Quero uma proposta para uma página com os tipos de ensaio e um contato para reservas.",
+    "candidate": {
+      "contactPlan": {
+        "action": "draft",
+        "strength": "strong",
+        "service": "landing_page",
+        "evidenceRefs": [
+          "inbound:0",
+          "inbound:1",
+          "inbound:2"
+        ],
+        "recommendation": "AVANÇAR",
+        "changeCondition": "Nenhuma lacuna impede a preparação da proposta inicial conforme solicitado.",
+        "buyerTask": "apresentar tipos de ensaio e receber contatos para reserva",
+        "contactReason": "A cliente deseja uma proposta para uma página que substitua o envio manual de PDF e organize o fluxo de reservas.",
+        "pageRole": "apresentar os tipos de ensaio do Estúdio Mirante e oferecer um caminho direto para agendamento",
+        "nextMove": "preparar a proposta da landing page considerando a estrutura de ensaios e o fluxo de reserva",
+        "researchNeeded": ""
+      },
+      "strategy": "autorizacao",
+      "interlocutor": "Fotógrafa do Estúdio Mirante",
+      "unknowns": [],
+      "text": "Perfeito. Vou preparar a proposta da sua landing page focada em apresentar seus tipos de ensaio e direcionar o contato para reservas, como você descreveu. Assim que eu finalizar o escopo, te envio para análise."
+    }
+  }
+]

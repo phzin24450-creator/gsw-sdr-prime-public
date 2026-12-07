@@ -724,3 +724,21 @@ test('47725035056: aprovação sem evidência não autoriza inferir explicaçõe
  const result=auditClaims([unit],[claim],[{id:'inbound:1',kind:'client_statement',text:input}]);
  assert.ok(result.findings.some(f=>f.code==='unbounded_inference' && f.text===claim.text));
 });
+
+test('47753591124: a proposta não herda uma decisão de substituir o PDF',async()=>{
+ const [comparison,proposal]=JSON.parse(readFileSync(new URL('./fixtures/fotografia-47753591124.json',import.meta.url)));
+ assert.ok(premiseFindings(claimUnits(comparison.candidate),[]).some(f=>f.path==='text' && f.text.includes('sua bio do Instagram')));
+ const store=createStore();
+ for(const [i,text] of ['Sou a fotógrafa do estúdio. Faço ensaios de família e estou pensando numa página para apresentar meu trabalho.',comparison.input,proposal.input].entries())store.ingest({phone,id:String(i),text,manual:true});
+ const stages=[];
+ const result=await createReviewedDraft(store,phone,{manual:true,geminiApiKey:'fake',allowQualityRepair:false},async(_,o)=>{
+  const req=JSON.parse(o.body);
+  const review=!!req.generationConfig.responseSchema.properties.questionCount;
+  stages.push(review?'review':'generation');
+  if(review)assert.equal(JSON.parse(req.contents[0].parts[0].text).decision.contactPlan.contactReason,proposal.input);
+  const data=review?{...fixture.review,...transportAudit(o)}:proposal.candidate;
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]});
+ });
+ assert.deepEqual(stages,['generation','review'],JSON.stringify(result));
+ assert.equal(result.draft.generationMeta.commercialDecision.contactPlan.contactReason,proposal.input);
+});

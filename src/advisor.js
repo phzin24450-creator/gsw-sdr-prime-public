@@ -275,6 +275,14 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
     }
     const noteCorrections=[];
     if(task.id==='proposal'){
+      // The request itself is the source of intent. A paraphrase must not
+      // silently expand a proposal into a decision to replace a sales channel.
+      const plan=assessment.contactPlan;
+      if(/\b(?:substitu\w*|eliminar|abandonar|dispensar)\b[^.!?]{0,65}\b(?:PDF|envio|arquivo)\b/iu.test(plan.contactReason)){
+        noteCorrections.push({path:'contactPlan.contactReason',text:plan.contactReason,reason:'Registrar o pedido da proposta nas palavras do cliente.'});
+        plan.contactReason=input.latestMessage;
+        localFindings=premiseFindings(claimUnits({...assessment,text}),register);
+      }
       for(const finding of localFindings){
         if(finding.path==='contactPlan.changeCondition'){
           assessment.contactPlan.changeCondition='Confirmar com o proprietário os detalhes de implementação antes de fechar o escopo.';
