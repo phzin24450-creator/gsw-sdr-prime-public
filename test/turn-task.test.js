@@ -63,3 +63,12 @@ test('Rodada 48077221504: uma publicação não comprova relação contínua nem
   if(item.id==='marcenaria')assert.ok(taskIssues(task,item.text).includes('premature_offer'));
  }
 });
+
+test('PDF público já consultável e link completo de inscrição preservam a rota existente',()=>{
+ const publicPdf='Nosso PDF está no link público do perfil antes do contato. Uma página faria sentido?';
+ const task=text=>turnTask({turnPurpose:'reply',latestMessage:text});
+ assert.equal(task(publicPdf).recommendation,'NÃO PROPOR');
+ assert.equal(task(publicPdf+' Mas falta um contato para reservas.').id,'compare_route');
+ assert.equal(task('Hoje envio um PDF no WhatsApp. Uma página faria sentido?').id,'compare_route');
+ assert.equal(task('O link traz todas as informações e permite fazer a inscrição. Precisamos de outra página?').recommendation,'NÃO PROPOR');
+});
