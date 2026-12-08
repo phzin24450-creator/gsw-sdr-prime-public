@@ -1,0 +1,79 @@
+name: Missão 08 | Transferência comercial
+on:
+  push:
+    branches: [work/v4.2-visual-copilot]
+    paths: ['.github/workflows/prime-m08-transferencia-4ac78d0.yml']
+permissions:
+  contents: read
+jobs:
+  validar:
+    if: github.run_attempt == 1 && github.event.head_commit.message == 'Validar sete cenários do Copiloto em 4ac78d0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: gemini-v42-tests
+      deployment: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4ac78d0863b7674780817a5530a1dd9dd63bee8f
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Avaliar conversa fictícia em memória
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_V42_TEST_API_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          import {writeFileSync} from 'node:fs';
+          if (!process.env.GEMINI_API_KEY) throw Error('Credencial de teste indisponível');
+          const phone = '0000000000000';
+          const report={turns:[]}; let total=0, unavailable=false;
+          const cases=[
+           ['vertice','Vértice Escola','Fotografia','O anúncio da turma de fotografia noturna tem um botão Saiba mais que leva à lista geral de cursos. Outra rota pode existir.',''],
+           ['marcenaria','Marcenaria Cedro Azul','Marcenaria','O Instagram apresenta uma bancada de freijó e uma estante sob medida. Não foi possível confirmar se existe um portfólio em outro endereço.',''],
+           ['clinica','Clínica Vale Claro','Clínica','O site funcional tem informações organizadas sobre a equipe, as especialidades e os contatos. O menu permite chegar a essas informações.',''],
+           ['idiomas','Escola Ponte Norte','Idiomas','','Já temos site e agência. O link da turma traz todas as informações e permite fazer a inscrição. Precisamos mesmo de outra página?'],
+           ['servico','Oficina Fio Novo','Restauração','O anúncio apresenta um novo serviço de restauração de luminárias. O link do anúncio abre a lista geral de serviços. Outra rota pode existir.',''],
+           ['recepcao','Oficina Fio Novo','Restauração','O anúncio do novo serviço de restauração de luminárias aponta para a lista geral de serviços.','Sou da recepção. Sobre o que vocês querem falar?'],
+           ['pdf-publico','Estúdio Mirante','Fotografia de família','','Nosso PDF com os tipos de ensaio já fica num link público do perfil. Dá para consultar tudo antes de falar comigo. Também envio o PDF no WhatsApp e funciona bem. Uma página faria sentido?']
+          ];
+          const {createStore}=await import('./src/core.js');
+          const {createReviewedDraft}=await import('./src/advisor.js');
+          for(const [id,company,sector,observation,input] of cases){
+           const store=createStore();
+           store.setContext(phone,{company,sector,...(observation?{observation,sourceUrl:'https://'+id+'.example.invalid',verifiedOn:new Date().toISOString().slice(0,10)}:{})});
+           if(input)store.ingest({phone,id,manual:true,text:input});
+           const turn={id,company,sector,observation,input,commit:'4ac78d0863b7674780817a5530a1dd9dd63bee8f',calls:[],rejections:[]};report.turns.push(turn);
+           const flush=()=>writeFileSync('transferencia.json',JSON.stringify(report,null,2));
+           async function observe(url,options){
+            if(unavailable||options.signal.aborted||total>=14||turn.calls.length>=2||new URL(url).origin!=='https://generativelanguage.googleapis.com')throw Error('Limite');
+
+            const review=!!JSON.parse(options.body).generationConfig.responseSchema.properties.questionCount;
+            const stage=review?'review':'generation';
+            if(turn.calls.some(c=>c.stage===stage))throw Error('Etapa já executada');
+            total++;
+            const signal=AbortSignal.any([options.signal,AbortSignal.timeout(45000)]);
+            const call={stage};turn.calls.push(call);const start=performance.now();
+            try{
+             const res=await fetch(url,{...options,signal,redirect:'error'});call.http=res.status;if(res.status===503)unavailable=true;
+             if(res.ok){const data=await res.clone().json();call.output=data.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text??'').join('')??''}
+             return res;
+            }catch(error){unavailable=true;call.failure=signal.aborted?'timeout':'transport_or_decode';throw error}finally{call.ms=Math.round(performance.now()-start);flush()}
+           }
+           turn.result=await createReviewedDraft(store,phone,{manual:true,allowQualityRepair:false,opening:!input,tone:'consultivo',geminiApiKey:process.env.GEMINI_API_KEY,onQualityRejection:r=>turn.rejections.push(r)},observe);
+           flush();
+           const d=turn.result.draft;
+           console.log('M04_TURN '+JSON.stringify({id,calls:turn.calls.map(({stage,http,ms,failure})=>({stage,http,ms,failure})),result:d?{text:d.text,provider:d.provider,meta:d.generationMeta?.commercialDecision,error:d.generationMeta?.errorCode}:{reason:turn.result.reason,meta:turn.result.generationMeta},rejections:turn.rejections.map(r=>r.issues)}));
+           if(unavailable){process.exitCode=1;break}
+           
+          }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m08-transferencia-4ac78d0
+          path: transferencia.json
+          retention-days: 14
