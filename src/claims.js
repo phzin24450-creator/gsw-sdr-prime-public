@@ -195,6 +195,11 @@ export function premiseFindings(units,register) {
   if (/evita(?:ndo|r)? (?:as )?distracoes do site/.test(text) && !sources.some(s=>/distracoes do site/.test(normalized(s.text)))) {
    findings.push({code:'unverified_site_friction',id:u.id,path:u.path,text:u.text,reason:'O cliente não relatou distrações. Preserve a função de reunir as informações.'});
   }
+  // A presentation function cannot support a quality judgement in the same sentence.
+  const praise=/\b(?:pecas|moveis|trabalhos|projetos) de (?:alta |excelente )?qualidade\b/.exec(text);
+  if(praise && /\b(?:voce[s]? (?:ja )?(?:tem|fazem|produzem)|seus?|suas?)\s+$/.test(text.slice(0,praise.index)) &&
+     !sources.some(source=>normalized(source.text).trim()===text.trim()))
+   finding('unsupported_quality','A observação identifica os trabalhos publicados. Ela não confirma sua qualidade. Preserve o detalhe observado e retire o elogio sem base.',praise[0]);
   const checks=[
    [/\binstagram\b/, /\binstagram\b/, 'Plataforma não identificada pela fonte; preserve a descrição de perfil.'],
    [/\bacompanho\b|\bacompanhei\b/, /\bacompanho\b|\bacompanhei\b/, 'Consulta pontual não comprova acompanhamento; descreva somente o que foi observado.'],

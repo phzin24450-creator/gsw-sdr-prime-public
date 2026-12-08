@@ -49,3 +49,17 @@ test('Vértice: planejamento considera identidade, motivo e autoria sem impor sa
  assert.ok(taskIssues(task,'Vocês têm interesse em uma página?').includes('premature_offer'));
  assert.doesNotMatch(turnTask({turnPurpose:'reply',latestMessage:'Quero uma proposta.'}).instruction,/ainda não conhece a PRIME/);
 });
+
+test('Rodada 48077221504: uma publicação não comprova relação contínua nem qualidade das peças',async()=>{
+ const {claimUnits,premiseFindings}=await import('../src/claims.js');
+ const cases=JSON.parse(readFileSync(new URL('./fixtures/m08-transferencia-48077221504.json',import.meta.url)));
+ for(const item of cases){
+  const sources=[{kind:'provided_verified_observation',text:item.observation}];
+  const task=turnTask({turnPurpose:'cold_outreach',verifiedObservation:item.observation});
+  assert.equal(task.id,'verify_route');
+  const findings=premiseFindings(claimUnits({text:item.text}),sources);
+  assert.ok(findings.some(f=>f.code===(item.id==='vertice'?'unsupported_premise':'unsupported_quality')));
+  assert.deepEqual(premiseFindings(claimUnits({text:item.observation}),sources),[]);
+  if(item.id==='marcenaria')assert.ok(taskIssues(task,item.text).includes('premature_offer'));
+ }
+});

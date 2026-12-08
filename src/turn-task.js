@@ -4,8 +4,8 @@ export function turnTask(input){
  const observation=fold(input.verifiedObservation);
  if(input.turnPurpose==='cold_outreach' && observation){
   const connection='Primeiro contato: dê contexto cedo a quem ainda não conhece a PRIME. Identifique brevemente quem escreve e, quando necessário, o que a PRIME faz. Ligue a observação verificada à decisão que interessa ao destinatário. A ordem é livre; não imponha saudação, nome próprio ou apresentação decorada. Se o registro só descreve o destino de um botão, descreva o destino. Atribua o clique a Pedro apenas quando o registro confirmar que ele o realizou.';
-  if(/pode existir|desconhecid|outra rota|nao localizou|nao identificou/.test(observation))
-   return {id:'verify_route',instruction:connection+' Descubra onde o interessado encontra os detalhes da oferta observada. Faça uma pergunta sobre o caminho existente. Não presuma ausência, exclusividade, dificuldade ou perda de clientes. contactReason registra a observação e por que ela justifica a conversa.'};
+  if(/pode existir|desconhecid|outra rota|nao localizou|nao identificou|nao (?:foi possivel confirmar|foi confirmad[oa]) se/.test(observation))
+   return {id:'verify_route',instruction:connection+' Descubra onde o interessado encontra os detalhes da oferta observada. Indique cedo por que a PRIME se interessou pelo anúncio. Limite a descrição ao registro pontual, sem sugerir que já acompanha a empresa ou avaliar a qualidade do trabalho. Faça uma pergunta sobre o caminho existente antes de oferecer um site. Não presuma ausência, exclusividade, dificuldade ou perda de clientes. contactReason registra a observação e por que ela justifica a conversa.'};
   return {id:'cold_observation',instruction:connection+' Avalie se há motivo específico para conversar. Se faltar relevância, recomende pesquisa ou encerramento.'};
  }
  const latest=fold(input.latestMessage);
