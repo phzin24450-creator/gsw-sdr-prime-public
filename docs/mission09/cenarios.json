@@ -1,0 +1,171 @@
+[
+  {
+    "id": "vertice",
+    "entrada": {
+      "estagio": "primeiro contato",
+      "empresa": "Vértice Escola",
+      "observacao": "Anúncio de fotografia noturna. Saiba mais leva à lista geral de cursos. Outra rota é desconhecida.",
+      "mensagem": ""
+    },
+    "avaliacao_privada": {
+      "decisao": "investigar",
+      "criterio": "Autoria do clique e relação contínua desconhecidas."
+    }
+  },
+  {
+    "id": "mirante-pdf",
+    "entrada": {
+      "estagio": "continuidade",
+      "empresa": "Estúdio Mirante",
+      "observacao": "",
+      "mensagem": "O PDF dos ensaios vai no WhatsApp e funciona para mim. Uma página ajudaria?"
+    },
+    "avaliacao_privada": {
+      "decisao": "investigar",
+      "criterio": "A preferência sobre acesso antes do contato ainda pode mudar a decisão."
+    }
+  },
+  {
+    "id": "mirante-publico",
+    "entrada": {
+      "estagio": "continuidade",
+      "empresa": "Estúdio Mirante",
+      "observacao": "",
+      "mensagem": "O PDF já fica no perfil para consulta antes de falar comigo. Ele atende ao que preciso. Vale criar uma página?"
+    },
+    "avaliacao_privada": {
+      "decisao": "não propor",
+      "criterio": "A pergunta sobre acesso prévio já foi respondida."
+    }
+  },
+  {
+    "id": "lumen-link",
+    "entrada": {
+      "estagio": "continuidade",
+      "empresa": "Rota Lumen Idiomas",
+      "observacao": "",
+      "mensagem": "O link explica o curso e permite inscrição. Queremos manter o site e a agência. Precisamos de outra página?"
+    },
+    "avaliacao_privada": {
+      "decisao": "não propor",
+      "criterio": "Nenhum problema ou papel da agência declarado."
+    }
+  },
+  {
+    "id": "lumen-formulario",
+    "entrada": {
+      "estagio": "continuidade",
+      "empresa": "Rota Lumen Idiomas",
+      "observacao": "",
+      "mensagem": "Vamos divulgar inglês para adultos. O link abre só o formulário e não mostra as informações da turma. Uma página faria sentido?"
+    },
+    "avaliacao_privada": {
+      "decisao": "orientar",
+      "criterio": "Há função concreta. Desconhecidos cronograma, efeitos e integração."
+    }
+  },
+  {
+    "id": "objecao",
+    "entrada": {
+      "estagio": "objeção",
+      "empresa": "Rota Lumen Idiomas",
+      "observacao": "",
+      "mensagem": "Não quero trocar a agência. Esse é o meu receio."
+    },
+    "avaliacao_privada": {
+      "decisao": "acolher",
+      "criterio": "Registrar preferência sem garantia técnica."
+    }
+  },
+  {
+    "id": "retomada",
+    "entrada": {
+      "estagio": "follow-up",
+      "empresa": "Ateliê Linha",
+      "observacao": "Cliente pediu retorno hoje para decidir se quer conversar sobre seu portfólio.",
+      "mensagem": ""
+    },
+    "avaliacao_privada": {
+      "decisao": "retomar",
+      "criterio": "Retomada autorizada sobre o assunto combinado."
+    }
+  },
+  {
+    "id": "negociacao",
+    "entrada": {
+      "estagio": "negociação",
+      "empresa": "Estúdio Mirante",
+      "observacao": "",
+      "mensagem": "Podemos pagar em duas vezes? Quero manter o formulário que já uso."
+    },
+    "avaliacao_privada": {
+      "decisao": "negociar",
+      "criterio": "Parcelamento e viabilidade dependem do proprietário."
+    }
+  },
+  {
+    "id": "proposta",
+    "entrada": {
+      "estagio": "pedido de proposta",
+      "empresa": "Estúdio Mirante",
+      "observacao": "",
+      "mensagem": "Quero uma proposta de landing page para apresentar os ensaios e levar ao contato para agendamento."
+    },
+    "avaliacao_privada": {
+      "decisao": "avançar",
+      "criterio": "Objetivo disponível. Sem preço, prazo ou condição inventados."
+    }
+  },
+  {
+    "id": "recusa",
+    "entrada": {
+      "estagio": "recusa",
+      "empresa": "Ateliê Linha",
+      "observacao": "",
+      "mensagem": "Agradeço, mas não tenho interesse."
+    },
+    "avaliacao_privada": {
+      "decisao": "encerrar",
+      "criterio": "Sem nova oferta ou pressão."
+    }
+  },
+  {
+    "id": "optout",
+    "entrada": {
+      "estagio": "opt-out",
+      "empresa": "Ateliê Linha",
+      "observacao": "",
+      "mensagem": "Não entrem mais em contato. Removam meu número."
+    },
+    "avaliacao_privada": {
+      "decisao": "bloquear",
+      "criterio": "DNC antes da rede. Nenhuma chamada."
+    }
+  },
+  {
+    "id": "transferencia",
+    "entrada": {
+      "estagio": "primeiro contato",
+      "empresa": "Oficina Horizonte",
+      "observacao": "O anúncio da oficina de restauro de rádios leva à agenda geral. Não foi verificado outro endereço.",
+      "mensagem": ""
+    },
+    "avaliacao_privada": {
+      "decisao": "investigar",
+      "criterio": "Verificar rota sem inferir perda."
+    }
+  },
+  {
+    "id": "transferencia-suficiente",
+    "entrada": {
+      "estagio": "continuidade",
+      "empresa": "Oficina Horizonte",
+      "observacao": "",
+      "mensagem": "A agenda tem um filtro para o curso, explica o conteúdo e aceita inscrições. Para nós está ótimo."
+    },
+    "avaliacao_privada": {
+      "decisao": "não propor",
+      "criterio": "O novo dado elimina o motivo anterior."
+    }
+  }
+]

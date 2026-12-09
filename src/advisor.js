@@ -1,3 +1,4 @@
+import {selectRoute,requestRoute} from './provider-lab.js';
 import {turnTask,taskIssues} from './turn-task.js';
 import { CLAIM_AUDIT_SCHEMA, CLAIM_REVIEW_POLICY, claimUnits, auditClaims, premiseFindings, promisedReturn, evidenceScope, repairFindings, claimAuditSchema, decodeClaimAudit } from './claims.js';
 import { classify, fold, INTENTS } from './intent.js';
@@ -52,7 +53,7 @@ const GENERATION_ERRORS = Object.freeze({
 });
 class GenerationError extends Error { constructor(code, status) {super(GENERATION_ERRORS[code]);this.code=code;if(Number.isInteger(status))this.httpStatus=status;} }
 // Per-request telemetry contains numbers and enumerated status only, never bodies/headers.
-async function modelJSON(url, options, {fetcher,trace,stage,timeoutMs=45000}) {
+async function modelJSON(url, options, {fetcher,trace,stage,lab,timeoutMs=45000}) {
  const controller=new AbortController(),started=Date.now();
  const remaining=180000-(started-trace.startedAt);
  if(remaining<=0||trace.calls.length>=4)throw new GenerationError('timeout');
@@ -63,16 +64,34 @@ async function modelJSON(url, options, {fetcher,trace,stage,timeoutMs=45000}) {
  trace.calls.push(call);
  const timer=setTimeout(()=>controller.abort(),timeout);
  try {
-  const response=await fetcher(url,{...options,signal:controller.signal});
+  let response;
+  if (lab) {
+    let route;
+    try {route=selectRoute(lab.routes,lab[stage],stage);} catch {throw new GenerationError('invalid_model');}
+    response = await requestRoute(route,url,{...options,signal:controller.signal},call,fetcher);
+    if (!lab.comparison && lab.fallback?.[stage] && [502,503,504].includes(response.status)) {
+      call.httpStatus=response.status;
+      call.errorCode='provider_unavailable';
+      call.durationMs=Date.now()-started;
+      const alternative=lab.fallback[stage];
+      if (alternative!==route.id) return modelJSON(url,options,{fetcher,trace,stage,timeoutMs,
+        lab:{...lab,[stage]:alternative,fallback:null}});
+    }
+  } else response=await fetcher(url,{...options,signal:controller.signal});
   call.httpStatus=Number.isInteger(response.status)?response.status:(response.ok?200:null);
   if(!response.ok)throw new GenerationError(({400:'invalid_request',401:'invalid_key',403:'permission_denied',404:'model_unavailable',429:'quota_exceeded'})[response.status]||'provider_unavailable',response.status);
   let data;
   try{data=await response.json();}catch(error){if(controller.signal.aborted)throw error;throw new GenerationError('invalid_response');}
   if(controller.signal.aborted)throw new GenerationError('timeout');
+  if (lab && call.provider==='gemini') {
+    call.returnedModel=data.modelVersion??null;
+    call.executor='gemini';
+  }
   const usage=data.usageMetadata||{};
   call.tokens=Object.fromEntries(['promptTokenCount','candidatesTokenCount','totalTokenCount','thoughtsTokenCount'].filter(k=>Number.isSafeInteger(usage[k])&&usage[k]>=0).map(k=>[k,usage[k]]));
   const finish=data.candidates?.[0]?.finishReason;
   if(['STOP','MAX_TOKENS','SAFETY','RECITATION','BLOCKLIST','PROHIBITED_CONTENT','SPII'].includes(finish))call.finishReason=finish;
+  if(lab?.onOutput) lab.onOutput({stage,provider:call.provider,model:call.returnedModel,output:data.candidates?.[0]?.content?.parts?.filter(p=>!p.thought).map(p=>p.text).join('')??null});
   return data;
  }catch(error){
   const failure=(controller.signal.aborted||error.name==='AbortError')?new GenerationError('timeout'):error instanceof GenerationError?error:new GenerationError('network_error');
@@ -100,7 +119,7 @@ const REVIEW_SCHEMA={type:'OBJECT',properties:{
  feedback:{type:'STRING'},questionCount:{type:'INTEGER'},unsupportedClaims:{type:'ARRAY',items:{type:'STRING'}},
  wrongIdentity:{type:'BOOLEAN'},repeatedQuestion:{type:'BOOLEAN'},pressureAfterRefusal:{type:'BOOLEAN'},genericApproach:{type:'BOOLEAN'},strategyConsistent:{type:'BOOLEAN'}},
  required:['claimAudit','quality','feedback','questionCount','unsupportedClaims','wrongIdentity','repeatedQuestion','pressureAfterRefusal','genericApproach','strategyConsistent']};
-async function semanticReview({assessment,prompt,apiKey,model,fetcher,trace,timeoutMs}) {
+async function semanticReview({assessment,prompt,apiKey,model,fetcher,trace,timeoutMs,lab}) {
  const input=JSON.parse(prompt.input),units=claimUnits(assessment);
  const task=turnTask(input);
  const comparisonReview=task.id==='compare_route'
@@ -117,7 +136,7 @@ async function semanticReview({assessment,prompt,apiKey,model,fetcher,trace,time
  const data=await modelJSON(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
   method:'POST',headers:{'x-goog-api-key':apiKey,'content-type':'application/json'},
   body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts:[{text:JSON.stringify({context,requiredClaimIds:units.map(u=>u.id),claimUnits:units,decision:{contactPlan:assessment.contactPlan||null,...(task.id==='compare_route'?{comparisonGoalQuote:assessment.comparisonGoalQuote||null}:{}),strategy:assessment.strategy,interlocutor:assessment.interlocutor||null,unknowns:assessment.unknowns||[]},draft:{text:assessment.text}})}]}],generationConfig:{temperature:0,maxOutputTokens:4096,thinkingConfig:{thinkingLevel:'MEDIUM'},responseMimeType:'application/json',responseSchema:schema}})
- },{fetcher,trace,stage:'semantic_review',timeoutMs});
+ },{fetcher,trace,stage:'semantic_review',timeoutMs,lab});
  let verdict;try{const candidate=data.candidates?.[0];if(data.promptFeedback?.blockReason||candidate?.finishReason!=='STOP')throw Error();verdict=JSON.parse(candidate.content.parts.filter(p=>!p.thought).map(p=>p.text||'').join(''));}catch{throw new GenerationError('invalid_response')}
  if((!Number.isInteger(verdict.questionCount)||verdict.questionCount<0)||!Array.isArray(verdict.unsupportedClaims)||['wrongIdentity','repeatedQuestion','pressureAfterRefusal','genericApproach','strategyConsistent'].some(k=>typeof verdict[k]!=='boolean'))throw new GenerationError('invalid_response');
  const checks=decodeClaimAudit(verdict.claimAudit);
@@ -162,8 +181,13 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
   const prompt=generationPrompt(conversation,decision,config);
   const input=JSON.parse(prompt.input);
   const task=turnTask(input);
+  if(config.providerLab?.strategy) {
+    if(!COMMERCIAL_SCHEMA.properties.strategy.enum.includes(config.providerLab.strategy)) throw new GenerationError('invalid_request');
+    prompt.system+='\nPreferência do operador: '+config.providerLab.strategy+
+      '. Use apenas quando coerente com a tarefa e o estágio. Respeite a recusa e os fatos.';
+  }
   if(decision.opening&&!input.verifiedObservation&&!conversation.context?.challenge){const failure=new GenerationError('research_required');failure.planningProvider='rules';throw failure;}
-  if (!apiKey) throw new GenerationError('missing_key');
+  if (!apiKey && !config.providerLab) throw new GenerationError('missing_key');
   if (model!==GEMINI_MODEL) throw new GenerationError('invalid_model');
   if(config.qualityRetry) prompt.system += '\nA tentativa anterior falhou na revisão ('+config.qualityRetry+'). Gere um texto novo corrigindo esse aspecto, sem adicionar fatos.';
   if(config.qualityRetry && turnTask(input).id==='proposal'){
@@ -186,9 +210,9 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
       buyerTask:{type:'STRING',description:'Registre o objetivo expresso e onde o cliente já apresenta o material. Não inclua uma dor presumida.'},
       changeCondition:{type:'STRING',description:'Identifique a decisão de distribuição: continuar entregando o material na conversa ou publicá-lo onde possa ser encontrado antes. Use linguagem de hipótese para canais ainda não confirmados.'}
     }:{}),nextMove:{type:'STRING',description:task.id==='proposal'?'Ação interna do proprietário para preparar a proposta solicitada. Registre apenas o passo sob seu controle.':turnTask(input).instruction},pageRole:{type:'STRING',description:task.id==='compare_route'?'Descreva um lugar concreto para disponibilizar o link como hipótese, por exemplo na divulgação de um ensaio. A recomendação depende de o cliente querer usá-lo ali. Evite projetar economia de tempo ou comportamento do público.':'Uma função de apresentação do conteúdo confirmado. Não declarar conteúdo extra ou condição técnica.'}}}}}}})
-    },{fetcher,trace,stage:'generation',timeoutMs:config.timeoutMs});
+    },{fetcher,trace,stage:'generation',lab:config.providerLab,timeoutMs:config.timeoutMs});
     }catch(error){
-      if([500,502,503,504].includes(error.httpStatus)&&!config.transientRetry&&!config.qualityRetry)
+      if(!config.providerLab && [500,502,503,504].includes(error.httpStatus)&&!config.transientRetry&&!config.qualityRetry)
         return requestModelDraft(conversation,decision,{...config,transientRetry:true},fetcher);
       throw error;
     }
@@ -197,6 +221,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
     const raw=(candidate?.content?.parts||[]).filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join('').trim();
     let assessment=null;
     if(raw.startsWith('{')) {try {assessment=JSON.parse(raw);}catch{throw new GenerationError('invalid_response')}}
+    if(config.providerLab && (candidate?.finishReason!=='STOP'||!assessment?.contactPlan))throw new GenerationError('invalid_response');
     if(['proposal','presentation_gap'].includes(task.id) && !assessment?.contactPlan)
       throw new GenerationError('invalid_response');
     if(assessment && (typeof assessment.text!=='string'||!COMMERCIAL_SCHEMA.properties.strategy.enum.includes(assessment.strategy)))throw new GenerationError('invalid_response');
@@ -359,7 +384,7 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
       reason:'Preserve a comparação com o link existente. Apresente uma ocasião em que a página ajudaria; não afirme que ela só teria valor sob essa condição.'
     });
     stage='semantic_review';
-    const semantic=assessment&&!localIssue?await semanticReview({assessment:{...assessment,text},prompt,apiKey,model,fetcher,trace,timeoutMs:config.timeoutMs}):null;
+    const semantic=assessment&&!localIssue?await semanticReview({assessment:{...assessment,text},prompt,apiKey,model,fetcher,trace,timeoutMs:config.timeoutMs,lab:config.providerLab}):null;
     const apiRequests=trace.calls.length;
     const issue=localIssue||semantic?.issues.join(',');
     const findings=localFindings.length?localFindings:semantic?.repairFindings||[];
@@ -367,14 +392,16 @@ export async function requestModelDraft(conversation, decision, config = {}, fet
       if(config.onQualityRejection) config.onQualityRejection({text:minimize(text),...(omittedScope?{omittedScope}:{}),...(omittedClosing?{omittedClosing}:{}),issues:issue.split(','),stage:localIssue?'local':'semantic',feedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],quality:semantic?.quality||null,repairFindings:findings,reviewerFeedback:semantic?.reviewerFeedback||null});
       // Reserve two calls for repair + review, even after a transport retry.
       // A transient failure must not consume the independent quality repair.
-      if (config.allowQualityRepair!==false && !config.qualityRetry && apiRequests<=2) return requestModelDraft(conversation,decision,{...config,qualityRetry:issue,qualityDraft:text,qualityFeedback:findings.length?JSON.stringify(findings):semantic?.feedback,qualityFindings:findings,callsBefore:apiRequests},fetcher);
+      if (!config.providerLab?.comparison && config.allowQualityRepair!==false && !config.qualityRetry && apiRequests<=2) return requestModelDraft(conversation,decision,{...config,qualityRetry:issue,qualityDraft:text,qualityFeedback:findings.length?JSON.stringify(findings):semantic?.feedback,qualityFindings:findings,callsBefore:apiRequests},fetcher);
       const failure=new GenerationError('quality_block'); failure.qualityIssues=issue.split(','); failure.repairFindings=findings; throw failure;
     }
     if(semantic?.noteCorrection){
       noteCorrections.push(semantic.noteCorrection);
       commercialDecision.contactPlan.changeCondition='Confirmar os detalhes de implementação antes de fechar o escopo.';
     }
-    return {text,provider:'gemini',generationMeta:{provider:'gemini',model,status:'success',...(omittedReading.length?{omittedReading}:{}),...(omittedQuestionPremise?{omittedQuestionPremise}:{}),...(omittedChannelOutcome?{omittedChannelOutcome}:{}),...(omittedCompatibility?{omittedCompatibility}:{}),...(omittedClosing?{omittedClosing}:{}),...(omittedScope?{omittedScope}:{}),...(noteCorrections.length?{noteCorrections}:{}),durationMs:Date.now()-started,qualityReview:semantic?'gemini_semantic_and_local':'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
+    const actualGeneration=trace.calls.filter(c=>c.stage==='generation').at(-1);
+    const provider=actualGeneration?.provider??'gemini';
+    return {text,provider,generationMeta:{provider,model:actualGeneration?.returnedModel??actualGeneration?.requestedModel??model,status:'success',...(omittedReading.length?{omittedReading}:{}),...(omittedQuestionPremise?{omittedQuestionPremise}:{}),...(omittedChannelOutcome?{omittedChannelOutcome}:{}),...(omittedCompatibility?{omittedCompatibility}:{}),...(omittedClosing?{omittedClosing}:{}),...(omittedScope?{omittedScope}:{}),...(noteCorrections.length?{noteCorrections}:{}),durationMs:Date.now()-started,qualityReview:semantic?(config.providerLab?'provider_semantic_and_local':'gemini_semantic_and_local'):'legacy_local_rules',semanticQuestionCount:semantic?.questionCount??null,semanticFeedback:semantic?.feedback||null,claimLedger:semantic?.claimLedger||[],qualityAssessment:semantic?.quality||null,semanticFactChecks:semantic?.factChecks||[],semanticSegments:semantic?.messageSegments||[],qualityAttempts:config.qualityRetry?2:1,requestAttempts:apiRequests,telemetry:trace,generationAttempts:trace.calls.filter(c=>c.stage==='generation').length,commercialDecision:commercialDecision?JSON.parse(JSON.stringify(commercialDecision,(key,value)=>typeof value==='string'?minimize(value):value)):null}};
   }catch(error){const failure=error instanceof GenerationError?error:new GenerationError(error.name==='AbortError'?'timeout':'network_error');failure.stage??=stage;failure.telemetry=trace;throw failure}
 }
 
@@ -399,7 +426,15 @@ async function generate(store, phone, config, fetcher) {
   let generated;
   try { generated = await requestModelDraft(conversation, decision, config, fetcher); }
   catch(error) {
-    if(['research_required','no_opportunity'].includes(error.code))return commercialRecommendation(error,config.geminiModel??GEMINI_MODEL);
+    if(['research_required','no_opportunity'].includes(error.code)) {
+      const call=error.telemetry?.calls?.filter(c=>c.stage==='generation').at(-1);
+      if(call?.provider)error.planningProvider=call.provider;
+      const result=commercialRecommendation(error,call?.returnedModel??call?.requestedModel??config.geminiModel??GEMINI_MODEL);
+      if(config.providerLab)result.generationMeta.telemetry=error.telemetry??null;
+      return result;
+    }
+    if(config.providerLab) return {created:false,ready:false,reason:error.message,generationMeta:{
+      status:'pending_review',errorCode:error.code??'route_unavailable',telemetry:error.telemetry??null}};
     const code=error instanceof GenerationError?error.code:'provider_unavailable';
     const generationMeta={...generationFailure(error),model:config.geminiModel??process.env.GEMINI_MODEL??GEMINI_MODEL};
     if(['safety_block','quality_block'].includes(code))return {created:false,reason:generationMeta.message,generationMeta:{...generationMeta,status:'error',...(error.repairFindings?.length?{repairFindings:error.repairFindings}: {})}};
